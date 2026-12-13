@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Auditoría reproducible del ingreso laboral real de los ocupados en Colombia (GEIH, DANE): comparación entre años, serie mensual, ingreso por hora, descomposición, sensibilidad y pronósticos con backtest.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Auditoría del ingreso laboral GEIH">
+<meta property="og:description" content="Resultados y análisis del ingreso laboral real en Colombia, con intervalos, sensibilidad y pronósticos validados.">
+<title>Auditoría del ingreso laboral GEIH</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%2315191c%27/%3E%3Cpath d=%27M5 24 11 15l5 5 6-11 5 6%27 fill=%27none%27 stroke=%27%23338ced%27 stroke-width=%273%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/estilo.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<header class="portada" id="inicio">
+  <div class="envoltura">
+    <p class="rotulo">GEIH · DANE · auditoría reproducible</p>
+    <h1 id="titulo">Ingreso laboral real de los ocupados en Colombia</h1>
+    <p class="entradilla" id="entradilla"></p>
+    <dl class="ficha" id="ficha" aria-label="Ficha técnica"></dl>
+  </div>
+</header>
+
+<nav class="indice" aria-label="Secciones">
+  <div class="envoltura indice__fila">
+    <ul class="indice__lista" id="indice">
+      <li><a href="#resumen">Resumen</a></li>
+      <li><a href="#comparacion">Comparación</a></li>
+      <li><a href="#serie">Serie mensual</a></li>
+      <li><a href="#horas">Horas</a></li>
+      <li><a href="#descomposicion">Descomposición</a></li>
+      <li><a href="#sensibilidad">Sensibilidad</a></li>
+      <li><a href="#pronostico">Pronóstico</a></li>
+      <li><a href="#metodo">Método</a></li>
+    </ul>
+    <button type="button" class="tema" id="tema" aria-label="Cambiar tema de color">Tema: auto</button>
+  </div>
+</nav>
+
+<main id="contenido" class="envoltura">
+  <noscript>
+    <p class="aviso">Esta página dibuja sus gráficos con JavaScript. Los datos completos están en
+      <a href="assets/datos.json">assets/datos.json</a> y el análisis, en el <a href="README.md">README</a>.</p>
+  </noscript>
+  <p class="aviso" id="error" role="alert" hidden></p>
+
+  <section id="resumen" class="seccion" aria-labelledby="h-resumen">
+    <div class="texto">
+      <h2 id="h-resumen">Resumen</h2>
+      <div id="cifra-guia" class="cifra-guia"></div>
+      <ol class="hallazgos" id="hallazgos"></ol>
+    </div>
+    <aside class="nota" aria-label="Nota de lectura">
+      <p class="nota__rotulo">Cómo leer las cifras</p>
+      <p>Todo está en pesos de <span data-dato="base"></span> y ponderado con los factores de expansión
+        de la encuesta. Los intervalos son aproximados: no usan estratos ni conglomerados oficiales y
+        no equivalen a una prueba de significancia.</p>
+    </aside>
+  </section>
+
+  <section id="comparacion" class="seccion" aria-labelledby="h-comparacion">
+    <div class="texto">
+      <h2 id="h-comparacion">Variación real entre <span data-dato="anio-i"></span> y <span data-dato="anio-f"></span></h2>
+      <p id="txt-comparacion"></p>
+    </div>
+    <aside class="nota" aria-label="Nota sobre universos">
+      <p class="nota__rotulo">Tres universos</p>
+      <p><strong>Todos con ingreso</strong> incluye cualquier ingreso válido. <strong>Sobre el mínimo legal</strong>
+        deja solo a quienes ganan más que el SMMLV del mes. <strong>Sobre un umbral real fijo</strong> usa un
+        valor constante en pesos de la fecha base.</p>
+    </aside>
+    <div class="control" role="group" aria-label="Universo de comparación">
+      <span class="control__rotulo">Universo</span>
+      <div class="segmentado" id="ctl-universo"></div>
+    </div>
+    <figure class="grafico" id="g1">
+      <figcaption><span class="num">Gráfico 1</span> Variación real de la media del ingreso laboral, por grupo, con intervalo de confianza aproximado del 95 %</figcaption>
+      <div class="lienzo" id="lienzo-g1"></div>
+      <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-g1"></div></details>
+      <p class="fuente">Fuente: DANE, GEIH, módulo Ocupados. Cálculo propio. Intervalo: bootstrap por vivienda.</p>
+    </figure>
+  </section>
+
+  <section id="serie" class="seccion" aria-labelledby="h-serie">
+    <div class="texto">
+      <h2 id="h-serie">Serie mensual y pronóstico</h2>
+      <p id="txt-serie"></p>
+    </div>
+    <aside class="nota" aria-label="Nota sobre eneros">
+      <p class="nota__rotulo">Efecto enero</p>
+      <p>En todos los eneros el ingreso reportado refleja el salario mínimo del año anterior. Por eso la
+        serie sube en escalón cuando cambia el SMMLV y la estacionalidad pesa en el pronóstico.</p>
+    </aside>
+    <div class="control" role="group" aria-label="Variable de la serie">
+      <span class="control__rotulo">Variable</span>
+      <div class="segmentado" id="ctl-variable"></div>
+    </div>
+    <figure class="grafico" id="g2">
+      <figcaption><span class="num">Gráfico 2</span> <span id="cap-g2"></span></figcaption>
+      <div class="multiples" id="lienzo-g2"></div>
+      <p class="leyenda" id="leyenda-g2"></p>
+      <details class="tabla-vista"><summary>Ver pronóstico como tabla</summary><div class="desborde" id="tabla-g2"></div></details>
+      <p class="fuente">Fuente: DANE, GEIH. Cálculo propio. Cada panel tiene su propia escala vertical.</p>
+    </figure>
+    <figure class="cuadro" id="c2">
+      <figcaption><span class="num">Cuadro 1</span> Desempeño de los modelos en backtest de origen rodante</figcaption>
+      <div class="desborde" id="tabla-modelos"></div>
+      <p class="fuente">Error medio en logaritmos (equivale a un porcentaje aproximado). La cobertura es la proporción de valores observados que cayó dentro del intervalo nominal.</p>
+    </figure>
+  </section>
+
+  <section id="horas" class="seccion" aria-labelledby="h-horas">
+    <div class="texto">
+      <h2 id="h-horas">Horas trabajadas e ingreso por hora</h2>
+      <p id="txt-horas"></p>
+    </div>
+    <aside class="nota" aria-label="Nota sobre horas">
+      <p class="nota__rotulo">Por qué importa</p>
+      <p>La jornada legal bajó en 2025 y 2026. Si se trabaja menos horas por el mismo pago, el ingreso
+        mensual subestima la mejora del pago por hora.</p>
+    </aside>
+    <figure class="grafico" id="g3">
+      <figcaption><span class="num">Gráfico 3</span> Horas semanales usuales y mediana del ingreso real por hora</figcaption>
+      <div class="dos-paneles" id="lienzo-g3"></div>
+      <p class="leyenda" id="leyenda-g3"></p>
+      <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-g3"></div></details>
+      <p class="fuente">Fuente: DANE, GEIH (P6800 y INGLABO). Ingreso por hora = ingreso mensual real / (horas semanales × 52/12).</p>
+    </figure>
+  </section>
+
+  <section id="descomposicion" class="seccion" aria-labelledby="h-descomposicion">
+    <div class="texto">
+      <h2 id="h-descomposicion">De dónde viene el cambio</h2>
+      <p id="txt-descomposicion"></p>
+    </div>
+    <aside class="nota" aria-label="Nota sobre la descomposición">
+      <p class="nota__rotulo">Qué no mide</p>
+      <p>Los efectos internos también incluyen cambios de composición dentro de cada grupo. No son
+        aumentos de las mismas personas ni efectos causales.</p>
+    </aside>
+    <div class="control" role="group" aria-label="Universo de la descomposición">
+      <span class="control__rotulo">Universo</span>
+      <div class="segmentado" id="ctl-universo-d"></div>
+    </div>
+    <figure class="grafico" id="g4">
+      <figcaption><span class="num">Gráfico 4</span> Aporte a la variación de la media de los asalariados, en puntos porcentuales</figcaption>
+      <div class="lienzo" id="lienzo-g4"></div>
+      <p class="leyenda" id="leyenda-g4"></p>
+      <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-g4"></div></details>
+      <p class="fuente">Descomposición simétrica: efecto de la media dentro de cada grupo y efecto del cambio en su participación.</p>
+    </figure>
+  </section>
+
+  <section id="sensibilidad" class="seccion" aria-labelledby="h-sensibilidad">
+    <div class="texto">
+      <h2 id="h-sensibilidad">Qué tan sensible es el resultado</h2>
+      <p id="txt-sensibilidad"></p>
+    </div>
+    <aside class="nota" aria-label="Nota sobre escenarios">
+      <p class="nota__rotulo">Un supuesto por escenario</p>
+      <p>Cada variante cambia una sola decisión metodológica y deja el resto igual, de modo que la distancia
+        al escenario base se atribuye a esa decisión.</p>
+    </aside>
+    <figure class="grafico" id="g5">
+      <figcaption><span class="num">Gráfico 5</span> Variación real de la media bajo distintos supuestos, por grupo</figcaption>
+      <div class="lienzo" id="lienzo-g5"></div>
+      <p class="leyenda" id="leyenda-g5"></p>
+      <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-g5"></div></details>
+      <p class="fuente">El universo es el elegido en el Gráfico 1.</p>
+    </figure>
+  </section>
+
+  <section id="pronostico" class="seccion" aria-labelledby="h-pronostico">
+    <div class="texto">
+      <h2 id="h-pronostico">Pronóstico de los próximos meses</h2>
+      <p id="txt-pronostico"></p>
+    </div>
+    <aside class="nota" aria-label="Supuestos del pronóstico">
+      <p class="nota__rotulo">Supuesto de salario mínimo</p>
+      <p id="nota-smmlv"></p>
+    </aside>
+    <figure class="cuadro" id="c1">
+      <figcaption><span class="num">Cuadro 2</span> <span id="cap-c1"></span></figcaption>
+      <div class="desborde" id="tabla-pronostico"></div>
+      <p class="fuente">Cada celda: valor central y, debajo, intervalo del 80 %. Variable según el filtro de la sección anterior.</p>
+    </figure>
+  </section>
+
+  <section id="metodo" class="seccion" aria-labelledby="h-metodo">
+    <div class="texto">
+      <h2 id="h-metodo">Método, límites y procedencia</h2>
+      <h3>Qué se calcula</h3>
+      <p>El ingreso es <code>INGLABO</code> (ingreso laboral mensual) de los ocupados de la GEIH, deflactado
+        con un índice de precios al consumidor reconstruido desde los anexos oficiales del DANE. Se promedia
+        por personas-mes con los factores <code>FEX_C18</code>. La comparación usa los mismos meses de cada
+        año; la serie mensual estima cada mes por separado.</p>
+      <h3>Límites</h3>
+      <ul class="limites">
+        <li>No es un panel: se comparan poblaciones, no las mismas personas.</li>
+        <li><code>INGLABO</code> es ingreso laboral, no necesariamente salario básico.</li>
+        <li>Los intervalos remuestrean viviendas y subestiman la varianza del diseño muestral oficial.</li>
+        <li>El pronóstico depende de un supuesto sobre el SMMLV del año siguiente y de la inflación futura.</li>
+        <li>Cada mes tiene un error muestral propio: ningún pronóstico puede ser más preciso que ese piso.</li>
+        <li>Pendiente: sensibilidad a actividad y ocupación, e imputación de no respuesta.</li>
+      </ul>
+      <h3>Pronósticos</h3>
+      <p>Se comparan siete modelos con backtest de origen rodante y se publica el promedio de seis de ellos.
+        Con series tan cortas, elegir el mejor modelo por serie premia al azar. La incertidumbre se acota con el
+        error empírico del backtest en cada horizonte.</p>
+      <h3>Reproducir y actualizar</h3>
+      <pre class="codigo"><code>python descargar.py --serie
+python auditar.py --data data --ipc ipc.csv --out outputs
+python pronosticar.py --data data --ipc ipc.csv --out outputs
+python publicar.py</code></pre>
+      <p>Cada ejecución regenera <code>assets/datos.js</code>; esta página lo lee al cargarse y se redibuja sola.</p>
+    </div>
+    <aside class="nota" aria-label="Descargas y procedencia">
+      <p class="nota__rotulo">Datos</p>
+      <p><a href="assets/datos.json" download>Descargar datos (JSON)</a><br>
+        <a href="https://github.com/lraigosov/auditoria_geih_smmlv">Código en GitHub</a></p>
+      <details class="huellas"><summary>Huellas SHA-256 de los insumos</summary>
+        <dl id="huellas"></dl></details>
+    </aside>
+  </section>
+</main>
+
+<div class="tip" id="tip" role="presentation" hidden></div>
+<p class="solo-lector" id="vivo" aria-live="polite"></p>
+
+<footer class="pie">
+  <div class="envoltura">
+    <p>Auditoría de código abierto sobre microdatos públicos del DANE. Esta página publica solo agregados.</p>
+  </div>
+</footer>
+
+<script src="assets/datos.js"></script>
+<script src="assets/formato.js"></script>
+<script src="assets/graficos.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

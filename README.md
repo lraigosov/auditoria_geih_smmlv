@@ -40,6 +40,16 @@ La corrida completa (con sensibilidad y 500 réplicas bootstrap) tarda ≈35 s. 
 
 Los parámetros públicos —años, meses, período base y SMMLV— están en `metodologia.json`. `minimum_wage_overrides` permite fijar un SMMLV distinto en un mes: en los datos reales, la moda de INGLABO de enero 2026 es 1.423.500 (el mínimo de 2025) y 1.750.905 aparece desde febrero; por eso enero 2026 usa 1.423.500 en la banda «superior al mínimo». El mismo patrón se observa en **todos** los eneros (ene-2023 → 1.000.000; ene-2024 → 1.160.000; ene-2025 → 1.300.000): el ingreso reportado en enero refleja el SMMLV del año anterior. Por simetría, la comparación 2023 vs 2026 ajusta enero de ambos años. `sensibilidad.csv` incluye el escenario sin ese ajuste. Para otro escenario, copie ese archivo y páselo con `--metodologia` sin modificar el código.
 
+## Página de resultados
+
+`index.html` (con `assets/`) presenta resultados y análisis como un boletín estático: no necesita servidor ni dependencias externas (fuentes propias, CSP estricta). Se alimenta de `assets/datos.js` y `assets/datos.json`, generados solo con agregados (sin microdatos):
+
+```sh
+python publicar.py --outputs outputs --sitio assets --serie serie.json
+```
+
+Cada nueva ejecución de `auditar.py` y `pronosticar.py` seguida de `publicar.py` actualiza textos, cifras y gráficos. Para verla en local: `python -m http.server` y abrir `http://127.0.0.1:8000/`. El directorio raíz incluye `.nojekyll` por si se publica con GitHub Pages.
+
 ## Pronósticos
 
 ```sh

@@ -14,3 +14,4 @@ ipc.csv
 # Archivos locales de herramientas.
 .remember/
 cache/
+.playwright-mcp/
