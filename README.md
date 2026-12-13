@@ -2,6 +2,10 @@
 
 **Estado:** pipeline modular con obtención automatizada de insumos, validado con datos sintéticos (26 pruebas) y ejecutado sobre los 18 meses reales de GEIH (ene–sep 2023 y 2026) con IPC oficial reconstruido. Los resultados son descriptivos: no replican cálculos de terceros sin conocer sus definiciones, filtros e imputaciones.
 
+## Qué hace
+
+Descarga los microdatos del módulo Ocupados de la GEIH (DANE) y el IPC, y calcula cuánto cambió, en pesos constantes, el ingreso laboral de los ocupados entre 2023 y 2026 (mismos meses de cada año). Para cada grupo ocupacional entrega medias y cuantiles ponderados, la variación real con intervalo de confianza aproximado, la descomposición entre cambio interno y de composición, el ingreso por hora y pruebas de sensibilidad. Además proyecta la serie mensual (modelo combinado con backtest) y publica todo en `informe.html` y en la página `index.html`, que se actualiza con cada ejecución.
+
 ## Qué produce
 
 Una ejecución válida conserva las tres salidas tabulares originales y añade trazabilidad:
