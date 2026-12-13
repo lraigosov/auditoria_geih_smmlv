@@ -13,8 +13,12 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, default=Path("outputs"))
     parser.add_argument("--serie", type=Path, default=Path("serie.json"))
     parser.add_argument("--workers", type=int, default=None)
+    parser.add_argument(
+        "--incremento-smmlv", type=float, default=None, metavar="PCT",
+        help="Reemplaza incremento_smmlv_proximo_pct de serie.json (escenario del SMMLV nuevo)",
+    )
     arguments = parser.parse_args(argv)
-    return run(arguments.data, arguments.ipc, arguments.out, arguments.serie, arguments.workers)
+    return run(arguments.data, arguments.ipc, arguments.out, arguments.serie, arguments.workers, arguments.incremento_smmlv)
 
 
 if __name__ == "__main__":

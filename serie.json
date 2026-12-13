@@ -5,7 +5,7 @@
   "minimum_wage_overrides": {
     "2023-01": 1000000, "2024-01": 1160000, "2025-01": 1300000, "2026-01": 1423500
   },
-  "incremento_smmlv_proximo_pct": null,
+  "incremento_smmlv_proximo_pct": 8.0,
   "horizonte": 6,
   "min_entrenamiento": 24,
   "grupos": ["asalariados", "publico", "particular", "cuenta_propia", "ocupados_remunerables"],

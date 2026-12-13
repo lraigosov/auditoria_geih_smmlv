@@ -113,3 +113,16 @@ class SeriesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IncreaseScenarioTests(unittest.TestCase):
+    def test_a_fixed_increase_raises_next_year_minimum_wage_in_real_terms(self):
+        periods = [(2025, m) for m in range(1, 13)] + [(2026, m) for m in range(1, 7)]
+        ipc = pd.Series([100 * 1.005 ** i for i in range(len(periods))], index=pd.MultiIndex.from_tuples(periods))
+        dates = pd.date_range("2026-01-01", periods=18, freq="MS")
+        args = (dates, ipc, (2026, 6), {2025: 1000.0, 2026: 1060.0}, {})
+        neutral = P.real_log_minimum_wage(*args, None)
+        eight = P.real_log_minimum_wage(*args, 8.0)
+        annual = 1.005 ** 12 - 1
+        self.assertAlmostEqual(eight["2027-01-01"] - neutral["2027-01-01"], np.log(1.08 / (1 + annual)), places=6)
+        self.assertAlmostEqual(eight["2026-01-01"], neutral["2026-01-01"])

@@ -1,5 +1,6 @@
 """Orquesta serie mensual, backtest y pronóstico; escribe CSV e informe."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
@@ -20,8 +21,10 @@ def _periods(data_root: Path, first: tuple[int, int]) -> list[tuple[int, int]]:
     return found
 
 
-def run(data_root, ipc_path, out_dir, serie_path, workers=None) -> list[Path]:
+def run(data_root, ipc_path, out_dir, serie_path, workers=None, increase_pct=None) -> list[Path]:
     config = load_serie_config(serie_path)
+    if increase_pct is not None:
+        config = replace(config, next_increase_pct=float(increase_pct))
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     periods = _periods(Path(data_root), config.first_period)
