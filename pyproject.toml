@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "auditoria-geih-smmlv"
+version = "0.1.0"
+description = "Auditoría descriptiva y reproducible del ingreso laboral en GEIH"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "openpyxl>=3.1",
+  "scipy>=1.10",
+  "statsmodels>=0.14.4",
+]
+
+[project.scripts]
+auditar-geih = "auditoria_geih.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["auditoria_geih*"]

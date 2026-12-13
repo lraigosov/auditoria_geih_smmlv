@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Los microdatos y resultados pueden contener información no publicable.
+data/
+outputs/
+ipc.csv
+
+# Archivos locales de herramientas.
+.remember/
+cache/

@@ -1,0 +1,13 @@
+{
+  "primer_periodo": [2023, 1],
+  "periodo_base": [2026, 9],
+  "minimum_wage": {"2022": 1000000, "2023": 1160000, "2024": 1300000, "2025": 1423500, "2026": 1750905},
+  "minimum_wage_overrides": {
+    "2023-01": 1000000, "2024-01": 1160000, "2025-01": 1300000, "2026-01": 1423500
+  },
+  "incremento_smmlv_proximo_pct": null,
+  "horizonte": 6,
+  "min_entrenamiento": 24,
+  "grupos": ["asalariados", "publico", "particular", "cuenta_propia", "ocupados_remunerables"],
+  "variables": ["media_real", "mediana_real", "ocupados", "mediana_hora_real"]
+}
