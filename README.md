@@ -6,6 +6,8 @@
 
 Descarga los microdatos del módulo Ocupados de la GEIH (DANE) y el IPC, y calcula cuánto cambió, en pesos constantes, el ingreso laboral de los ocupados durante los últimos cuatro períodos presidenciales (2010–2014, 2014–2018, 2018–2022 y 2022–2026, desde agosto de 2010; se identifican solo por sus años), con el mismo criterio para todos: promedio de 12 meses del primer año contra el del último año de cada mandato, y último año contra último año del gobierno anterior. Además detalla 2023 frente a 2026 (mismos meses de cada año). Para cada grupo ocupacional entrega medias y cuantiles ponderados, la variación real con intervalo de confianza aproximado, la descomposición entre cambio interno y de composición, el ingreso por hora y pruebas de sensibilidad. Además proyecta la serie mensual (modelo combinado con backtest) y publica todo en `informe.html` y en la página `index.html`, que se actualiza con cada ejecución.
 
+**Alcance temporal.** El análisis arranca en enero de 2010: antes no hay microdatos mensuales nacionales comparables de ingreso laboral (la GEIH de 2008–2009 cubre casi solo cabeceras y 2009 está incompleto; de 2002 a 2005 solo existen bases anuales de la misión de empalme de pobreza, con otras variables).
+
 ## Qué produce
 
 Una ejecución válida conserva las tres salidas tabulares originales y añade trazabilidad:
