@@ -76,13 +76,15 @@
       media_real: 'Media',
       mediana_real: 'Mediana',
       mediana_hora_real: 'Mediana por hora',
-      ocupados: 'Ocupados'
+      ocupados: 'Ocupados',
+      smmlv_real: 'Salario mínimo'
     },
     variablesLargo: {
       media_real: 'media del ingreso laboral real',
       mediana_real: 'mediana del ingreso laboral real',
       mediana_hora_real: 'mediana del ingreso real por hora',
-      ocupados: 'número de ocupados'
+      ocupados: 'número de ocupados',
+      smmlv_real: 'salario mínimo legal real'
     },
     escenarios: {
       base: 'Base',

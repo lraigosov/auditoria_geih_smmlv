@@ -90,6 +90,7 @@ class SerieConfig:
     min_train: int
     groups: tuple[str, ...]
     variables: tuple[str, ...]
+    origin_step: int = 1
 
 
 def load_serie_config(path: Path) -> SerieConfig:
@@ -109,11 +110,12 @@ def load_serie_config(path: Path) -> SerieConfig:
             min_train=int(raw["min_entrenamiento"]),
             groups=tuple(raw["grupos"]),
             variables=tuple(raw["variables"]),
+            origin_step=int(raw.get("paso_origen", 1)),
         )
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         raise DataValidationError(
             f"No se pudo leer la configuración de la serie: {type(exc).__name__}"
         ) from exc
-    if config.horizon < 1 or config.min_train < 12 or not config.groups or not config.variables:
+    if config.horizon < 1 or config.min_train < 12 or config.origin_step < 1 or not config.groups or not config.variables:
         raise DataValidationError("Configuración de serie inválida")
     return config

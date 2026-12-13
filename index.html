@@ -29,7 +29,8 @@
   <div class="envoltura indice__fila">
     <ul class="indice__lista" id="indice">
       <li><a href="#resumen">Resumen</a></li>
-      <li><a href="#comparacion">Comparación</a></li>
+      <li><a href="#gobiernos">Gobiernos</a></li>
+      <li><a href="#comparacion">2023 y 2026</a></li>
       <li><a href="#serie">Serie mensual</a></li>
       <li><a href="#horas">Horas</a></li>
       <li><a href="#descomposicion">Descomposición</a></li>
@@ -62,9 +63,56 @@
     </aside>
   </section>
 
+  <section id="gobiernos" class="seccion" aria-labelledby="h-gobiernos">
+    <div class="texto">
+      <h2 id="h-gobiernos">Cuatro gobiernos, un mismo criterio</h2>
+      <p id="txt-gobiernos"></p>
+      <p class="aviso-fuente" id="aviso-gobiernos"></p>
+    </div>
+    <aside class="nota" aria-label="Cómo se compara">
+      <p class="nota__rotulo">Cómo se compara</p>
+      <p>Para cada mandato se promedian los 12 meses posteriores a la posesión (agosto a julio) y los 12
+        meses del último año completo, en pesos constantes. Se mide el cambio entre ambos y, aparte, el del
+        último año frente al último año del gobierno anterior. Describe lo que ocurrió con el ingreso;
+        <strong>no atribuye causas</strong> a ninguna administración: la pandemia, la inflación, los
+        aumentos del mínimo y la composición del empleo actúan sobre todos.</p>
+    </aside>
+    <div class="control" role="group" aria-label="Grupo de ocupados">
+      <span class="control__rotulo">Grupo</span>
+      <div class="segmentado" id="ctl-grupo-gob"></div>
+    </div>
+    <div class="control" role="group" aria-label="Variable de la comparación">
+      <span class="control__rotulo">Variable</span>
+      <div class="segmentado" id="ctl-variable-gob"></div>
+    </div>
+    <figure class="grafico" id="g0">
+      <figcaption><span class="num">Gráfico 1</span> <span id="cap-g0"></span></figcaption>
+      <div class="lienzo" id="lienzo-g0"></div>
+      <p class="leyenda" id="leyenda-g0"></p>
+      <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-g0"></div></details>
+      <p class="fuente">Fuente: DANE, GEIH (serie empalmada 2010 a 2020 y marco 2018 desde 2021). Cálculo propio.</p>
+    </figure>
+    <div class="control" role="group" aria-label="Medida de comparación">
+      <span class="control__rotulo">Medida</span>
+      <div class="segmentado" id="ctl-medida-gob"></div>
+    </div>
+    <figure class="grafico" id="gg">
+      <figcaption><span class="num">Gráfico 2</span> <span id="cap-gg"></span></figcaption>
+      <div class="lienzo" id="lienzo-gg"></div>
+      <p class="leyenda" id="leyenda-gg"></p>
+      <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-gg"></div></details>
+      <p class="fuente">† La comparación cruza el cambio de fuente de enero de 2021. Intervalo (solo en la media): aproximado del 95 %, trata los meses como independientes y probablemente lo subestima.</p>
+    </figure>
+    <figure class="cuadro" id="cg">
+      <figcaption><span class="num">Cuadro 1</span> <span id="cap-cg"></span></figcaption>
+      <div class="desborde" id="tabla-cg"></div>
+      <p class="fuente">Cambio porcentual entre el primer y el último año de cada gobierno, por grupo, para la variable elegida.</p>
+    </figure>
+  </section>
+
   <section id="comparacion" class="seccion" aria-labelledby="h-comparacion">
     <div class="texto">
-      <h2 id="h-comparacion">Variación real entre <span data-dato="anio-i"></span> y <span data-dato="anio-f"></span></h2>
+      <h2 id="h-comparacion">Detalle por grupo: <span data-dato="anio-i"></span> y <span data-dato="anio-f"></span></h2>
       <p id="txt-comparacion"></p>
     </div>
     <aside class="nota" aria-label="Nota sobre universos">
@@ -78,7 +126,7 @@
       <div class="segmentado" id="ctl-universo"></div>
     </div>
     <figure class="grafico" id="g1">
-      <figcaption><span class="num">Gráfico 1</span> Variación real de la media del ingreso laboral, por grupo, con intervalo de confianza aproximado del 95 %</figcaption>
+      <figcaption><span class="num">Gráfico 3</span> Variación real de la media del ingreso laboral, por grupo, con intervalo de confianza aproximado del 95 %</figcaption>
       <div class="lienzo" id="lienzo-g1"></div>
       <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-g1"></div></details>
       <p class="fuente">Fuente: DANE, GEIH, módulo Ocupados. Cálculo propio. Intervalo: bootstrap por vivienda.</p>
@@ -100,14 +148,14 @@
       <div class="segmentado" id="ctl-variable"></div>
     </div>
     <figure class="grafico" id="g2">
-      <figcaption><span class="num">Gráfico 2</span> <span id="cap-g2"></span></figcaption>
+      <figcaption><span class="num">Gráfico 4</span> <span id="cap-g2"></span></figcaption>
       <div class="multiples" id="lienzo-g2"></div>
       <p class="leyenda" id="leyenda-g2"></p>
       <details class="tabla-vista"><summary>Ver pronóstico como tabla</summary><div class="desborde" id="tabla-g2"></div></details>
       <p class="fuente">Fuente: DANE, GEIH. Cálculo propio. Cada panel tiene su propia escala vertical.</p>
     </figure>
     <figure class="cuadro" id="c2">
-      <figcaption><span class="num">Cuadro 1</span> Desempeño de los modelos en backtest de origen rodante</figcaption>
+      <figcaption><span class="num">Cuadro 2</span> Desempeño de los modelos en backtest de origen rodante</figcaption>
       <div class="desborde" id="tabla-modelos"></div>
       <p class="fuente">Error medio en logaritmos (equivale a un porcentaje aproximado). La cobertura es la proporción de valores observados que cayó dentro del intervalo nominal.</p>
     </figure>
@@ -124,7 +172,7 @@
         mensual subestima la mejora del pago por hora.</p>
     </aside>
     <figure class="grafico" id="g3">
-      <figcaption><span class="num">Gráfico 3</span> Horas semanales usuales y mediana del ingreso real por hora</figcaption>
+      <figcaption><span class="num">Gráfico 5</span> Horas semanales usuales y mediana del ingreso real por hora</figcaption>
       <div class="dos-paneles" id="lienzo-g3"></div>
       <p class="leyenda" id="leyenda-g3"></p>
       <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-g3"></div></details>
@@ -147,7 +195,7 @@
       <div class="segmentado" id="ctl-universo-d"></div>
     </div>
     <figure class="grafico" id="g4">
-      <figcaption><span class="num">Gráfico 4</span> Aporte a la variación de la media de los asalariados, en puntos porcentuales</figcaption>
+      <figcaption><span class="num">Gráfico 6</span> Aporte a la variación de la media de los asalariados, en puntos porcentuales</figcaption>
       <div class="lienzo" id="lienzo-g4"></div>
       <p class="leyenda" id="leyenda-g4"></p>
       <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-g4"></div></details>
@@ -166,11 +214,11 @@
         al escenario base se atribuye a esa decisión.</p>
     </aside>
     <figure class="grafico" id="g5">
-      <figcaption><span class="num">Gráfico 5</span> Variación real de la media bajo distintos supuestos, por grupo</figcaption>
+      <figcaption><span class="num">Gráfico 7</span> Variación real de la media bajo distintos supuestos, por grupo</figcaption>
       <div class="lienzo" id="lienzo-g5"></div>
       <p class="leyenda" id="leyenda-g5"></p>
       <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-g5"></div></details>
-      <p class="fuente">El universo es el elegido en el Gráfico 1.</p>
+      <p class="fuente">El universo es el elegido en el Gráfico 3.</p>
     </figure>
   </section>
 
@@ -184,7 +232,7 @@
       <p id="nota-smmlv"></p>
     </aside>
     <figure class="cuadro" id="c1">
-      <figcaption><span class="num">Cuadro 2</span> <span id="cap-c1"></span></figcaption>
+      <figcaption><span class="num">Cuadro 3</span> <span id="cap-c1"></span></figcaption>
       <div class="desborde" id="tabla-pronostico"></div>
       <p class="fuente">Cada celda: valor central y, debajo, intervalo del 80 %. Variable según el filtro de la sección anterior.</p>
     </figure>
@@ -196,11 +244,20 @@
       <h3>Qué se calcula</h3>
       <p>El ingreso es <code>INGLABO</code> (ingreso laboral mensual) de los ocupados de la GEIH, deflactado
         con un índice de precios al consumidor reconstruido desde los anexos oficiales del DANE. Se promedia
-        por personas-mes con los factores <code>FEX_C18</code>. La comparación usa los mismos meses de cada
-        año; la serie mensual estima cada mes por separado.</p>
+        por personas-mes con los factores de expansión. La serie mensual estima cada mes por separado desde
+        enero de 2010; la comparación por gobierno promedia 12 meses (agosto a julio) y el detalle por
+        grupo usa los mismos meses de 2023 y de 2026.</p>
+      <h3>Fuentes y cortes</h3>
+      <p>De 2010 a 2020 se usa la serie que el DANE empalmó con la metodología del marco 2018
+        (<code>FEX_C</code>); de 2021 en adelante, los microdatos publicados en marco 2018
+        (<code>FEX_C18</code>). Entre diciembre de 2020 y enero de 2021 hay por tanto un cambio de fuente.
+        Entre marzo y julio de 2020 el DANE no recogió ingresos: esos meses quedan sin dato y, para ajustar
+        los modelos de pronóstico, se interpolan sin usarse nunca como valor observado en el backtest.</p>
       <h3>Límites</h3>
       <ul class="limites">
         <li>No es un panel: se comparan poblaciones, no las mismas personas.</li>
+        <li>La comparación por gobierno describe y no atribuye causas: la pandemia, la inflación, los incrementos del salario mínimo y la composición del empleo actúan sobre todos los períodos.</li>
+        <li>Las comparaciones que cruzan el cambio de fuente de 2021 (marcadas con †) son menos firmes; la cobertura de ingreso fue menor en 2021.</li>
         <li><code>INGLABO</code> es ingreso laboral, no necesariamente salario básico.</li>
         <li>Los intervalos remuestrean viviendas y subestiman la varianza del diseño muestral oficial.</li>
         <li>El pronóstico depende de un supuesto sobre el SMMLV del año siguiente y de la inflación futura.</li>
@@ -208,8 +265,8 @@
         <li>Pendiente: sensibilidad a actividad y ocupación, e imputación de no respuesta.</li>
       </ul>
       <h3>Pronósticos</h3>
-      <p>Se comparan siete modelos con backtest de origen rodante y se publica el promedio de seis de ellos.
-        Con series tan cortas, elegir el mejor modelo por serie premia al azar. La incertidumbre se acota con el
+      <p>Se comparan siete modelos con backtest de origen rodante (cada tres meses desde el mes 60) y se publica el promedio de seis de ellos.
+        Aun con 16 años de datos, elegir el mejor modelo por serie premia al azar. La incertidumbre se acota con el
         error empírico del backtest en cada horizonte.</p>
       <h3>Reproducir y actualizar</h3>
       <pre class="codigo"><code>python descargar.py --serie

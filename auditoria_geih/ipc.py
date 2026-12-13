@@ -114,12 +114,63 @@ def collect_variations(
     return variations, sources
 
 
+INDEX_URL = "https://www.dane.gov.co/files/operaciones/IPC/{mon}{year}/anex-IPC-Indices-{mon}{year}.xlsx"
+MONTH_NAMES = {
+    "enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6, "julio": 7,
+    "agosto": 8, "septiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12,
+}
+
+
+def parse_index_annex(content: bytes) -> dict[tuple[int, int], float]:
+    """Lee el anexo «Índices - Serie de empalme»: ``{(año, mes): índice}``."""
+    import openpyxl
+
+    workbook = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    years: list[int] = []
+    values: dict[tuple[int, int], float] = {}
+    for row in workbook.worksheets[0].iter_rows(values_only=True):
+        first = str(row[0]).strip().lower() if row[0] is not None else ""
+        if first == "mes":
+            years = [int(v) if isinstance(v, (int, float)) else 0 for v in row[1:]]
+        elif first in MONTH_NAMES and years:
+            for year, value in zip(years, row[1:]):
+                if year and isinstance(value, (int, float)):
+                    values[(year, MONTH_NAMES[first])] = float(value)
+    if not values:
+        raise DataValidationError("El anexo de índices IPC no trae datos")
+    return values
+
+
+def collect_index(latest: tuple[int, int]) -> tuple[dict[tuple[int, int], float], dict[str, str]]:
+    """Descarga el anexo de índices más reciente publicado (desde ``latest`` hacia atrás)."""
+    year, month = latest
+    for _ in range(14):
+        url = INDEX_URL.format(mon=MONTH_CODES[month], year=year)
+        try:
+            content = fetch_bytes(url)
+            return parse_index_annex(content), {url: hashlib.sha256(content).hexdigest()}
+        except DataValidationError:
+            month -= 1
+            if month == 0:
+                year, month = year - 1, 12
+    raise DataValidationError("No se encontró un anexo de índices IPC publicado")
+
+
 def write_ipc_csv(path: Path, periods: list[tuple[int, int]]) -> dict[str, str]:
-    """Genera ``ipc.csv`` y devuelve las huellas de los anexos usados."""
-    variations, sources = collect_variations(periods)
-    # Se incluyen los meses posteriores con IPC publicado (útiles para pronosticar).
-    extra = sorted(k for k in variations if k > max(periods) and k[0] == max(periods)[0])
-    frame = build_ipc_index(variations, sorted(set(periods) | set(extra)))
+    """Genera ``ipc.csv`` con el índice oficial (serie de empalme) y devuelve la huella del anexo.
+
+    Incluye los meses posteriores a ``periods`` con IPC publicado (útiles para pronosticar).
+    """
+    from datetime import date
+
+    today = date.today()
+    index, sources = collect_index((today.year, today.month))
+    missing = sorted(set(periods) - set(index))
+    if missing:
+        raise DataValidationError(f"Índice IPC faltante: {missing[:5]}")
+    first = min(periods)
+    rows = sorted(key for key in index if key >= first)
+    frame = pd.DataFrame([{"year": y, "month": m, "ipc_index": index[(y, m)]} for y, m in rows])
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     frame.to_csv(path, index=False, float_format="%.6f")

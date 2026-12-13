@@ -15,6 +15,7 @@ from .analysis import GROUPS, weighted_quantile
 from .errors import DataValidationError
 from .pipeline import _finish, read_month
 
+MIN_COVERAGE = 0.5  # fracción mínima de ocupados del grupo con INGLABO válido
 SERIES_GROUPS = (
     "asalariados",
     "asalariados_sin_publico",
@@ -75,7 +76,9 @@ def monthly_series(
             group = data[data["P6430"].isin(GROUPS[label])]
             valid = group[group["valid"]]
             hourly = valid[np.isfinite(valid["real_hora"])]
-            has_income = len(valid) > 0 and valid["w"].sum() > 0
+            coverage = len(valid) / len(group) if len(group) else 0.0
+            # Sin ingresos recogidos (p. ej. marzo-julio de 2020) no se estima la media.
+            has_income = len(valid) > 0 and valid["w"].sum() > 0 and coverage >= MIN_COVERAGE
             rows.append(
                 {
                     "year": year,
@@ -84,6 +87,7 @@ def monthly_series(
                     "grupo": label,
                     "ocupados": float(group["w"].sum()),
                     "n_muestra": len(valid),
+                    "cobertura_ingreso": coverage,
                     "media_real": float(np.average(valid["real"], weights=valid["w"]))
                     if has_income
                     else float("nan"),
@@ -94,7 +98,7 @@ def monthly_series(
                     if has_income
                     else float("nan"),
                     "mediana_hora_real": weighted_quantile(hourly["real_hora"], hourly["w"], 0.5)
-                    if len(hourly)
+                    if len(hourly) and has_income
                     else float("nan"),
                 }
             )

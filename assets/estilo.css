@@ -177,6 +177,13 @@ svg .eje { stroke: var(--axis); stroke-width: 1; }
 svg .cero { stroke: var(--ink-2); stroke-width: 1; }
 svg .linea { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 svg .linea--pron { stroke-dasharray: 6 4; }
+svg .linea--fina { stroke-width: 1.25; opacity: .8; }
+svg .franja-gob { fill: var(--paper-2); }
+svg .t-banda { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; fill: var(--ink-2); }
+svg .corte { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
+svg .t-corte { font-size: 11px; fill: var(--ink-2); }
+svg .ventana { stroke: var(--ink); stroke-width: 3; stroke-linecap: butt; }
+svg .ventana--hueca { stroke-dasharray: 5 3; }
 svg .banda95 { fill: var(--blue); opacity: .10; }
 svg .banda80 { fill: var(--blue); opacity: .18; }
 svg .marca-azul { fill: var(--blue); }
@@ -196,9 +203,18 @@ svg .fila-foco:hover .golpe, svg .fila-foco:focus .golpe { fill: var(--paper-2);
 .llave--hueco { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink-3); }
 .llave--naranja { width: 10px; height: 10px; background: var(--orange); }
 .llave--azul { width: 10px; height: 10px; background: var(--blue); }
+.llave--ventana { width: 18px; height: 0; border-top: 3px solid var(--ink); }
 .llave--linea { width: 18px; height: 0; border-top: 2px solid var(--blue); }
 .llave--discontinua { width: 18px; height: 0; border-top: 2px dashed var(--blue); }
 .llave--banda { width: 18px; height: 10px; background: var(--blue); opacity: .2; }
+
+/* Cifras por gobierno */
+.cifras4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0; margin: 0; border-top: 1px solid var(--ink); }
+.cifras4 > div { padding: .7rem 1rem .8rem 0; border-bottom: 1px solid var(--rule); }
+.cifras4 dt { font-family: var(--sans); font-size: .75rem; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+.cifras4 dd { margin: .15rem 0 0; font-family: var(--sans); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.cifras4 dd small { display: block; font-size: .75rem; font-weight: 400; color: var(--ink-2); margin-top: .25rem; }
+.aviso-fuente { font-family: var(--sans); font-size: .85rem; color: var(--ink-2); border-left: 3px solid var(--orange); padding-left: .8rem; margin: 1rem 0 0; max-width: var(--medida); }
 
 /* Tablas */
 .desborde { overflow-x: auto; }

@@ -16,7 +16,7 @@ import pandas as pd
 
 from .errors import DataValidationError
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def _clean(value):
@@ -115,8 +115,25 @@ def build_payload(outputs: Path, serie_config: Path | None, root: Path) -> dict:
             series,
             {"fecha": "fecha", "grupo": "grupo", "ocupados": "ocupados", "n_muestra": "n",
              "media_real": "media", "se_media": "se", "mediana_real": "mediana",
-             "mediana_hora_real": "mediana_hora"},
+             "mediana_hora_real": "mediana_hora", "cobertura_ingreso": "cobertura"},
         )
+    governments = _read(outputs / "gobiernos.csv")
+    if governments is not None:
+        payload["gobiernos"] = _records(
+            governments,
+            {"gobierno": "gobierno", "clave": "clave", "grupo": "grupo", "variable": "variable",
+             "inicio": "desde", "fin": "hasta", "valor_inicial": "inicial", "valor_final": "final",
+             "var_dentro_pct": "dentro", "var_dentro_inf95": "dentro_inf", "var_dentro_sup95": "dentro_sup",
+             "var_dentro_anual_pct": "dentro_anual", "var_vs_anterior_pct": "vs_anterior",
+             "var_vs_anterior_inf95": "vs_inf", "var_vs_anterior_sup95": "vs_sup",
+             "var_vs_anterior_anual_pct": "vs_anual", "cruza_cambio_fuente": "cruza",
+             "vs_cruza_cambio_fuente": "vs_cruza", "cobertura_inicial": "cob_inicial",
+             "cobertura_final": "cob_final"},
+        )
+    smmlv_real = _read(outputs / "smmlv_real.csv")
+    if smmlv_real is not None:
+        smmlv_real = smmlv_real.assign(fecha=lambda d: pd.to_datetime(d["fecha"]).dt.strftime("%Y-%m"))
+        payload["smmlv_real"] = _records(smmlv_real, {"fecha": "fecha", "smmlv_real": "v"})
     if forecast is not None:
         published = forecast[forecast["modelo"] == "combinado"].assign(
             fecha=lambda d: pd.to_datetime(d["fecha"]).dt.strftime("%Y-%m")

@@ -65,7 +65,7 @@ def _detect_separator(path: Path) -> str:
 
 def read_month(path: Path, year: int, month: int) -> tuple[pd.DataFrame, dict]:
     """Lee y valida un mes de GEIH; devuelve columnas útiles y su fila de calidad."""
-    wanted = set(REQUIRED_COLUMNS) | set(IDENTIFIER_COLUMNS) | set(OPTIONAL_COLUMNS)
+    wanted = set(REQUIRED_COLUMNS) | set(IDENTIFIER_COLUMNS) | set(OPTIONAL_COLUMNS) | {"FEX_C"}
     try:
         frame = pd.read_csv(
             path,
@@ -79,6 +79,10 @@ def read_month(path: Path, year: int, month: int) -> tuple[pd.DataFrame, dict]:
             f"No se pudo leer GEIH {year}/{month:02d}: {type(exc).__name__}"
         ) from exc
     frame.columns = frame.columns.str.strip().str.upper()
+    if "FEX_C18" not in frame and "FEX_C" in frame:
+        # Serie empalmada 2010-2020: el factor se llama FEX_C y ya está en el marco 2018.
+        frame = frame.rename(columns={"FEX_C": "FEX_C18"})
+    frame = frame.drop(columns=["FEX_C"], errors="ignore")
     missing_columns = set(REQUIRED_COLUMNS) - set(frame.columns)
     if missing_columns:
         raise DataValidationError(

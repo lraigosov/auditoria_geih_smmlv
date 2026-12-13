@@ -16,7 +16,7 @@ def main(argv=None):
     parser.add_argument("--conservar-zips", action="store_true")
     parser.add_argument(
         "--serie", action="store_true",
-        help="Toda la serie mensual publicada desde 2023-01 (para pronósticos)",
+        help="Toda la serie mensual publicada desde 2010-01 (para pronósticos)",
     )
     arguments = parser.parse_args(argv)
     return acquire(

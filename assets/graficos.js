@@ -105,8 +105,9 @@
     var izq = angosto ? 0 : Math.min(230, Math.round(W * 0.3));
     var der = 76, alto = angosto ? 54 : 36, arriba = 6, abajo = 30;
     var H = arriba + filas.length * alto + abajo;
-    var lo = Math.min(0, Math.min.apply(null, filas.map(function (r) { return r.lo; })));
-    var hi = Math.max(0, Math.max.apply(null, filas.map(function (r) { return r.hi; })));
+    var low = function (r) { return r.lo == null ? r.v : r.lo; }, high = function (r) { return r.hi == null ? r.v : r.hi; };
+    var lo = Math.min(0, Math.min.apply(null, filas.map(low)));
+    var hi = Math.max(0, Math.max.apply(null, filas.map(high)));
     var t = nice(lo, hi, 5);
     var x = function (v) { return izq + (v - t.min) / (t.max - t.min) * (W - izq - der); };
     var svg = svgRoot(host, W, H, o.titulo);
@@ -120,9 +121,9 @@
       var g = el('g', { class: 'fila-foco', tabindex: 0, role: 'img', 'aria-label': o.leer(r) }, svg);
       el('rect', { class: 'golpe', x: 0, y: y0, width: W, height: alto }, g);
       el('text', { x: 0, y: angosto ? y0 + 16 : yc + 4, class: 't-fuerte' }, g, r.etiqueta);
-      el('line', { class: 'bigote', x1: x(r.lo), x2: x(r.hi), y1: yc, y2: yc }, g);
-      el('circle', { class: 'marca-azul anillo', cx: x(r.v), cy: yc, r: 5 }, g);
-      el('text', { class: 't-valor', x: x(r.hi) + 10, y: yc + 4 }, g, G.f.pct(r.v, 1, true));
+      if (r.lo != null && r.hi != null) el('line', { class: 'bigote', x1: x(r.lo), x2: x(r.hi), y1: yc, y2: yc }, g);
+      el('circle', { class: r.hueco ? 'hueco' : 'marca-azul anillo', cx: x(r.v), cy: yc, r: 5 }, g);
+      el('text', { class: 't-valor', x: x(high(r)) + 10, y: yc + 4 }, g, G.f.pct(r.v, 1, true) + (r.hueco ? ' †' : ''));
       ligar(g, function () { return o.tip(r); });
     });
     return svg;
@@ -135,7 +136,7 @@
     var izq = 46, der = 56, arriba = 10, abajo = 26;
     var fechas = obs.map(function (d) { return d.fecha; }).concat(pron.map(function (d) { return d.fecha; }));
     var N = fechas.length;
-    var vals = obs.map(function (d) { return d.v; });
+    var vals = obs.filter(function (d) { return d.v != null; }).map(function (d) { return d.v; });
     pron.forEach(function (d) { vals.push(d.i95, d.s95); });
     var t = nice(Math.min.apply(null, vals), Math.max.apply(null, vals), 4);
     var x = function (i) { return izq + i / (N - 1) * (W - izq - der); };
@@ -146,26 +147,33 @@
       el('line', { x1: izq, x2: W - der, y1: y(v), y2: y(v), class: 'rejilla' }, svg);
       el('text', { x: izq - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg, G.f.eje(v, o.variable));
     });
+    var cadaAnios = W < 420 ? 4 : W < 700 ? 2 : 1;
     fechas.forEach(function (f, i) {
-      if (f.slice(5) === '01') {
+      if (f.slice(5) === '01' && (+f.slice(0, 4)) % cadaAnios === 0) {
         el('line', { x1: x(i), x2: x(i), y1: H - abajo, y2: H - abajo + 4, class: 'eje' }, svg);
         el('text', { x: x(i), y: H - 6, 'text-anchor': 'middle' }, svg, f.slice(0, 4));
       }
     });
     el('line', { x1: izq, x2: W - der, y1: H - abajo, y2: H - abajo, class: 'eje' }, svg);
     var n = obs.length;
-    var lastObs = obs[n - 1];
+    var lastObs = obs.filter(function (d) { return d.v != null; }).pop();
+    var iUlt = obs.lastIndexOf(lastObs);  // último mes con dato
     function franja(lo, hi, clase) {
-      var arr = [[x(n - 1), y(lastObs.v)]], rev = [];
+      var arr = [[x(iUlt), y(lastObs.v)]], rev = [];
       pron.forEach(function (d, k) { arr.push([x(n + k), y(d[hi])]); rev.unshift([x(n + k), y(d[lo])]); });
       var pts = arr.concat(rev).map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
       el('polygon', { points: pts, class: clase }, svg);
     }
     if (pron.length) { franja('i95', 's95', 'banda95'); franja('i80', 's80', 'banda80'); }
-    var d1 = obs.map(function (d, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(d.v).toFixed(1); }).join('');
+    var d1 = '', previo = false;
+    obs.forEach(function (d, i) {
+      if (d.v == null) { previo = false; return; }
+      d1 += (previo ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(d.v).toFixed(1);
+      previo = true;
+    });
     el('path', { d: d1, class: 'linea' }, svg);
     if (pron.length) {
-      var d2 = 'M' + x(n - 1).toFixed(1) + ' ' + y(lastObs.v).toFixed(1) + pron.map(function (d, k) {
+      var d2 = 'M' + x(iUlt).toFixed(1) + ' ' + y(lastObs.v).toFixed(1) + pron.map(function (d, k) {
         return 'L' + x(n + k).toFixed(1) + ' ' + y(d.p).toFixed(1);
       }).join('');
       el('path', { d: d2, class: 'linea linea--pron' }, svg);
@@ -173,7 +181,7 @@
       el('circle', { class: 'marca-azul anillo', cx: x(N - 1), cy: y(lastP.p), r: 4 }, svg);
       el('text', { class: 't-valor', x: x(N - 1) + 8, y: y(lastP.p) + 4 }, svg, G.f.eje(lastP.p, o.variable));
     }
-    el('circle', { class: 'marca-azul anillo', cx: x(n - 1), cy: y(lastObs.v), r: 4 }, svg);
+    el('circle', { class: 'marca-azul anillo', cx: x(iUlt), cy: y(lastObs.v), r: 4 }, svg);
     /* Mira y punto de lectura. */
     var mira = el('line', { class: 'mira', y1: arriba, y2: H - abajo, visibility: 'hidden' }, svg);
     var punto = el('circle', { class: 'marca-azul anillo', r: 4, visibility: 'hidden' }, svg);
@@ -183,6 +191,7 @@
       var f = fechas[i];
       if (i < n) {
         var d = obs[i];
+        if (d.v == null) return ['Sin dato', G.f.mesCorto(f), 'El DANE no recogió ingresos este mes'];
         var l = [G.f.valor(d.v, o.variable), G.f.mesCorto(f) + ', observado'];
         if (d.se != null && o.variable === 'media_real') l.push('Error estándar de la encuesta: ' + G.f.pesos(d.se));
         return l;
@@ -196,6 +205,7 @@
       i = Math.max(0, Math.min(N - 1, i));
       actual = i;
       var v = i < n ? obs[i].v : pron[i - n].p;
+      if (v == null) v = t.min;
       mira.setAttribute('x1', x(i)); mira.setAttribute('x2', x(i)); mira.setAttribute('visibility', 'visible');
       punto.setAttribute('cx', x(i)); punto.setAttribute('cy', y(v)); punto.setAttribute('visibility', 'visible');
       var r = svg.getBoundingClientRect();
@@ -210,12 +220,99 @@
     });
     capa.addEventListener('pointerleave', salir);
     svg.addEventListener('blur', salir);
-    svg.addEventListener('focus', function () { ir(n - 1); Tip.anunciar(lineas(n - 1).join('. ')); });
+    svg.addEventListener('focus', function () { ir(iUlt); Tip.anunciar(lineas(iUlt).join('. ')); });
     svg.addEventListener('keydown', function (e) {
       var step = { ArrowLeft: -1, ArrowRight: 1, Home: -N, End: N }[e.key];
       if (step == null) { if (e.key === 'Escape') salir(); return; }
       e.preventDefault();
-      ir((actual < 0 ? n - 1 : actual) + step);
+      ir((actual < 0 ? iUlt : actual) + step);
+      Tip.anunciar(lineas(actual).join('. '));
+    });
+    return svg;
+  };
+
+  /* ---------- Gráfico 1: serie larga con períodos de gobierno ---------- */
+  /* obs: [{fecha 'AAAA-MM', v|null}] contiguos; bandas: [{nombre, desde, hasta}] ('AAAA-MM');
+     ventanas: [{desde, hasta, v, hueco}] promedios de 12 meses; cortes: [{fecha, texto}]. */
+  G.lineaGobiernos = function (host, obs, bandas, ventanas, cortes, o) {
+    host.textContent = '';
+    var W = Math.max(host.clientWidth, 280), H = 250;
+    var izq = 56, der = 12, arriba = 26, abajo = 26, N = obs.length;
+    var idx = {};
+    obs.forEach(function (d, i) { idx[d.fecha] = i; });
+    var x = function (i) { return izq + i / (N - 1) * (W - izq - der); };
+    var vals = obs.filter(function (d) { return d.v != null; }).map(function (d) { return d.v; });
+    var t = nice(o.desdeCero ? 0 : Math.min.apply(null, vals), Math.max.apply(null, vals), 4);
+    var y = function (v) { return arriba + (1 - (v - t.min) / (t.max - t.min)) * (H - arriba - abajo); };
+    var svg = svgRoot(host, W, H, o.titulo);
+    svg.setAttribute('tabindex', '0');
+    var inicio = function (f) { return idx[f] != null ? idx[f] : 0; };
+    var fin = function (f) { return idx[f] != null ? idx[f] : N - 1; };
+    bandas.forEach(function (b, k) {
+      var a = Math.max(0, inicio(b.desde)), c = Math.min(N - 1, fin(b.hasta));
+      if (k % 2 === 0) el('rect', { class: 'franja-gob', x: x(a), y: arriba, width: Math.max(0, x(c) - x(a)), height: H - arriba - abajo }, svg);
+      var centro = (x(a) + x(c)) / 2;
+      el('text', { class: 't-banda', x: centro, y: arriba - 9, 'text-anchor': 'middle' }, svg, W < 520 ? b.corto : b.nombre);
+    });
+    t.ticks.forEach(function (v) {
+      el('line', { x1: izq, x2: W - der, y1: y(v), y2: y(v), class: 'rejilla' }, svg);
+      el('text', { x: izq - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg, o.eje(v));
+    });
+    var cadaAnios = W < 520 ? 4 : 2;
+    obs.forEach(function (d, i) {
+      if (d.fecha.slice(5) === '01' && (+d.fecha.slice(0, 4)) % cadaAnios === 0) {
+        el('line', { x1: x(i), x2: x(i), y1: H - abajo, y2: H - abajo + 4, class: 'eje' }, svg);
+        el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg, d.fecha.slice(0, 4));
+      }
+    });
+    el('line', { x1: izq, x2: W - der, y1: H - abajo, y2: H - abajo, class: 'eje' }, svg);
+    var trazo = '', previo = false;
+    obs.forEach(function (d, i) {
+      if (d.v == null) { previo = false; return; }
+      trazo += (previo ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(d.v).toFixed(1);
+      previo = true;
+    });
+    el('path', { d: trazo, class: 'linea linea--fina' }, svg);
+    cortes.forEach(function (c) {
+      if (idx[c.fecha] == null) return;
+      el('line', { x1: x(idx[c.fecha]), x2: x(idx[c.fecha]), y1: arriba, y2: H - abajo, class: 'corte' }, svg);
+      el('text', { class: 't-corte', x: x(idx[c.fecha]) + 4, y: H - abajo - 6 }, svg, c.texto);
+    });
+    ventanas.forEach(function (w) {
+      var a = x(inicio(w.desde)), c = x(fin(w.hasta));
+      el('line', { class: w.hueco ? 'ventana ventana--hueca' : 'ventana', x1: a, x2: c, y1: y(w.v), y2: y(w.v) }, svg);
+    });
+    var mira = el('line', { class: 'mira', y1: arriba, y2: H - abajo, visibility: 'hidden' }, svg);
+    var punto = el('circle', { class: 'marca-azul anillo', r: 4, visibility: 'hidden' }, svg);
+    var capa = el('rect', { class: 'golpe', x: izq, y: arriba, width: W - izq - der, height: H - arriba - abajo }, svg);
+    var actual = -1;
+    function lineas(i) {
+      var d = obs[i];
+      return d.v == null ? ['Sin dato', G.f.mesCorto(d.fecha), 'El DANE no recogió ingresos este mes'] : [o.valor(d.v), G.f.mesCorto(d.fecha)];
+    }
+    function ir(i, cx, cy) {
+      i = Math.max(0, Math.min(N - 1, i));
+      actual = i;
+      var v = obs[i].v;
+      mira.setAttribute('x1', x(i)); mira.setAttribute('x2', x(i)); mira.setAttribute('visibility', 'visible');
+      punto.setAttribute('cx', x(i)); punto.setAttribute('cy', v == null ? y(t.min) : y(v));
+      punto.setAttribute('visibility', v == null ? 'hidden' : 'visible');
+      var r = svg.getBoundingClientRect();
+      Tip.show(lineas(i), cx != null ? cx : r.left + x(i), cy != null ? cy : r.top + (v == null ? y(t.min) : y(v)));
+    }
+    function salir() { mira.setAttribute('visibility', 'hidden'); punto.setAttribute('visibility', 'hidden'); Tip.hide(); actual = -1; }
+    capa.addEventListener('pointermove', function (e) {
+      var r = svg.getBoundingClientRect();
+      ir(Math.round((e.clientX - r.left - izq) / (W - izq - der) * (N - 1)), e.clientX, e.clientY);
+    });
+    capa.addEventListener('pointerleave', salir);
+    svg.addEventListener('blur', salir);
+    svg.addEventListener('focus', function () { ir(N - 1); Tip.anunciar(lineas(N - 1).join('. ')); });
+    svg.addEventListener('keydown', function (e) {
+      var paso = { ArrowLeft: -1, ArrowRight: 1, PageUp: -12, PageDown: 12, Home: -N, End: N }[e.key];
+      if (paso == null) { if (e.key === 'Escape') salir(); return; }
+      e.preventDefault();
+      ir((actual < 0 ? N - 1 : actual) + paso);
       Tip.anunciar(lineas(actual).join('. '));
     });
     return svg;

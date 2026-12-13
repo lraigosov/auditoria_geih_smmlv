@@ -3,8 +3,10 @@
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
+from .gobiernos import compute as compute_governments
 from .config import load_serie_config
 from .pronostico import real_log_minimum_wage, run_forecasts
 from .reporte_pronostico import render
@@ -39,9 +41,13 @@ def run(data_root, ipc_path, out_dir, serie_path, workers=None, increase_pct=Non
     finals, scores, best, horizons = run_forecasts(
         series, smmlv, config.variables, config.groups,
         horizon=config.horizon, min_train=config.min_train, workers=workers,
+        origin_step=config.origin_step,
     )
+    in_sample = pd.Series(np.exp(smmlv.reindex(dates).to_numpy()), index=dates)
     paths = {
         "serie_mensual.csv": series,
+        "gobiernos.csv": compute_governments(series, in_sample),
+        "smmlv_real.csv": in_sample.rename("smmlv_real").rename_axis("fecha").reset_index(),
         "pronostico.csv": finals,
         "backtest_metricas.csv": scores,
         "backtest_horizontes.csv": horizons,

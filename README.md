@@ -1,10 +1,10 @@
 # Auditoría reproducible del ingreso laboral colombiano
 
-**Estado:** pipeline modular con obtención automatizada de insumos, validado con datos sintéticos (26 pruebas) y ejecutado sobre los 18 meses reales de GEIH (ene–sep 2023 y 2026) con IPC oficial reconstruido. Los resultados son descriptivos: no replican cálculos de terceros sin conocer sus definiciones, filtros e imputaciones.
+**Estado:** pipeline modular con obtención automatizada de insumos, validado con datos sintéticos (36 pruebas) y ejecutado sobre la GEIH real de enero de 2010 a septiembre de 2026 con el índice oficial de precios del DANE. Los resultados son descriptivos: no replican cálculos de terceros sin conocer sus definiciones, filtros e imputaciones.
 
 ## Qué hace
 
-Descarga los microdatos del módulo Ocupados de la GEIH (DANE) y el IPC, y calcula cuánto cambió, en pesos constantes, el ingreso laboral de los ocupados entre 2023 y 2026 (mismos meses de cada año). Para cada grupo ocupacional entrega medias y cuantiles ponderados, la variación real con intervalo de confianza aproximado, la descomposición entre cambio interno y de composición, el ingreso por hora y pruebas de sensibilidad. Además proyecta la serie mensual (modelo combinado con backtest) y publica todo en `informe.html` y en la página `index.html`, que se actualiza con cada ejecución.
+Descarga los microdatos del módulo Ocupados de la GEIH (DANE) y el IPC, y calcula cuánto cambió, en pesos constantes, el ingreso laboral de los ocupados durante los últimos cuatro períodos presidenciales (2010–2014, 2014–2018, 2018–2022 y 2022–2026, desde agosto de 2010; se identifican solo por sus años), con el mismo criterio para todos: promedio de 12 meses del primer año contra el del último año de cada mandato, y último año contra último año del gobierno anterior. Además detalla 2023 frente a 2026 (mismos meses de cada año). Para cada grupo ocupacional entrega medias y cuantiles ponderados, la variación real con intervalo de confianza aproximado, la descomposición entre cambio interno y de composición, el ingreso por hora y pruebas de sensibilidad. Además proyecta la serie mensual (modelo combinado con backtest) y publica todo en `informe.html` y en la página `index.html`, que se actualiza con cada ejecución.
 
 ## Qué produce
 
@@ -18,19 +18,20 @@ Una ejecución válida conserva las tres salidas tabulares originales y añade t
 - `sensibilidad.csv`: variación de media y mediana bajo escenarios (sin ceros, recorte p99, sin primer mes, SMMLV único por año).
 - `intervalos.csv`: IC 95 % **aproximados** por bootstrap de viviendas (ver límites abajo).
 - `horas.csv`: horas semanales e ingreso real por hora (mediana, percentiles, media truncada) por grupo y año.
+- `gobiernos.csv` (lo escribe `pronosticar.py`): cambio por gobierno, grupo y variable, con intervalo aproximado en la media, cobertura de ingreso y marca de comparaciones que cruzan el cambio de fuente de 2021. `smmlv_real.csv`: salario mínimo mensual en pesos constantes.
 - `informe.html`: vista legible de calidad, cobertura, variaciones, intervalos, descomposición y sensibilidad.
 
 ## Insumos (obtención automatizada)
 
 ```sh
 pip install -r requirements.txt
-python descargar.py --data data --ipc ipc.csv           # solo los 18 meses de la comparación
-python descargar.py --serie --data data --ipc ipc.csv   # toda la serie mensual publicada (pronósticos)
+python descargar.py --data data --ipc ipc.csv           # solo los 18 meses de la comparación 2023-2026
+python descargar.py --serie --data data --ipc ipc.csv   # toda la serie desde enero de 2010 (gobiernos y pronósticos; ≈2,5 GB de descarga)
 ```
 
-- **GEIH:** lista los zips mensuales del catálogo público del DANE (2023–2026; [2023](https://microdatos.dane.gov.co/index.php/catalog/782/get-microdata), [2026](https://microdatos.dane.gov.co/index.php/catalog/900/get-microdata)), extrae solo `Ocupados.CSV` (incluso si viene en un `CSV.zip` anidado, como abril 2023), lo convierte de cp1252 a UTF-8, verifica que PERIODO/MES del contenido coincidan con el mes pedido y lo deja en `data/AAAA/MM.csv`. Es reanudable y deja `data/procedencia.json` con huellas. Usa los enlaces directos de descarga, que responden sin el reCAPTCHA de la interfaz web; la descarga se hace con pausas entre solicitudes. Confirme que el uso automatizado sea aceptable para su caso.
-- **IPC:** el DANE publica en sus anexos mensuales variaciones, no el índice. `ipc.csv` se reconstruye con base diciembre de 2022 = 100 a partir de la variación de año corrido (error ≤ 0,005 %, sin acumulación) y se verifica contra la variación mensual publicada; si no concilia, aborta. Es un índice interno válido para deflactar (solo importan razones), no el índice oficial base 2018.
-- Variables: P6430, INGLABO, FEX_C18. [2023](https://microdatos.dane.gov.co/index.php/catalog/782/data-dictionary/F64), [2026](https://microdatos.dane.gov.co/index.php/catalog/900/data-dictionary/F2).
+- **GEIH 2010–2020:** serie que el DANE empalmó con la metodología del marco 2018, un zip anual por año (catálogos 755 a 765); se toma `Ocupados.CSV` de cada mes (factor `FEX_C`). **2021:** los dos zips semestrales en marco 2018; el total nacional viene partido en cabecera y resto y se concatena. **2022–2026:** zips mensuales. Entre diciembre de 2020 y enero de 2021 hay un cambio de fuente, y de marzo a julio de 2020 el DANE no recogió ingresos (esos meses quedan sin dato). Desde 2023 los catálogos mensuales son ( [2023](https://microdatos.dane.gov.co/index.php/catalog/782/get-microdata), [2026](https://microdatos.dane.gov.co/index.php/catalog/900/get-microdata)), extrae solo `Ocupados.CSV` (incluso si viene en un `CSV.zip` anidado, como abril 2023), lo convierte de cp1252 a UTF-8, verifica que PERIODO/MES del contenido coincidan con el mes pedido y lo deja en `data/AAAA/MM.csv`. Es reanudable y deja `data/procedencia.json` con huellas. Usa los enlaces directos de descarga, que responden sin el reCAPTCHA de la interfaz web; la descarga se hace con pausas entre solicitudes. Confirme que el uso automatizado sea aceptable para su caso.
+- **IPC:** el anexo «Índices - Serie de empalme» del DANE (`anex-IPC-Indices-<mes><año>.xlsx`, 2003 en adelante), que se toma del último mes publicado. Coincide con la reconstrucción previa a partir de variaciones de año corrido (diferencia < 0,01 %).
+- Variables: P6430, INGLABO, FEX_C18 (o FEX_C en el empalme), P6800. [2023](https://microdatos.dane.gov.co/index.php/catalog/782/data-dictionary/F64), [2026](https://microdatos.dane.gov.co/index.php/catalog/900/data-dictionary/F2).
 - Si prefiere insumos manuales, basta dejar los mismos archivos con ese formato.
 
 ## Ejecución
@@ -60,9 +61,9 @@ Cada nueva ejecución de `auditar.py` y `pronosticar.py` seguida de `publicar.py
 python pronosticar.py --data data --ipc ipc.csv --out outputs
 ```
 
-Parámetros en `serie.json` (grupos, variables, horizonte, SMMLV por año y ajustes de enero). Salidas: `serie_mensual.csv`, `pronostico.csv`, `backtest_metricas.csv`, `backtest_horizontes.csv`, `modelo_seleccionado.csv` e `informe_pronostico.html` (con gráficos). Tarda ≈1 min.
+Parámetros en `serie.json` (grupos, variables, horizonte, SMMLV por año y ajustes de enero). Salidas: `serie_mensual.csv`, `pronostico.csv`, `backtest_metricas.csv`, `backtest_horizontes.csv`, `modelo_seleccionado.csv` e `informe_pronostico.html` (con gráficos). Tarda ≈4 min con la serie completa (el backtest evalúa un origen cada `paso_origen` meses, con mínimo de `min_entrenamiento`).
 
-**Técnicas y por qué.** La serie es corta (45 meses por grupo), con estacionalidad anual, un salto por el SMMLV cada año y ruido muestral propio de la encuesta. Por eso no se usa una sola técnica: se comparan, con **backtest de origen rodante** y en escala logarítmica, una caminata estacional con deriva (referencia), caminata con deriva, suavizamiento exponencial (ETS), regresión con errores AR(1) y ARIMA(0,1,1) con armónicos y log del SMMLV real, y un modelo estructural. Se publica el **promedio de los modelos (combinado)**: con tan pocos puntos, elegir el mejor de varios por serie premia el azar. El modelo ganador por serie se informa, pero no se usa para publicar. Los intervalos usan como piso el RMSE empírico del backtest en cada horizonte; son por tanto optimistas en la medida en que ese piso se estimó con los mismos datos.
+**Técnicas y por qué.** La serie (200 meses por grupo) tiene estacionalidad anual, un salto por el SMMLV cada año y ruido muestral propio de la encuesta. Por eso no se usa una sola técnica: se comparan, con **backtest de origen rodante** y en escala logarítmica, una caminata estacional con deriva (referencia), caminata con deriva, suavizamiento exponencial (ETS), regresión con errores AR(1) y ARIMA(0,1,1) con armónicos y log del SMMLV real, y un modelo estructural. Se publica el **promedio de los modelos (combinado)**: aun con 16 años, elegir el mejor de varios por serie premia el azar. Los meses sin ingreso de 2020 se interpolan solo para ajustar y nunca se evalúan en el backtest. El modelo ganador por serie se informa, pero no se usa para publicar. Los intervalos usan como piso el RMSE empírico del backtest en cada horizonte; son por tanto optimistas en la medida en que ese piso se estimó con los mismos datos.
 
 **Supuestos.** Para meses sin IPC publicado se extiende la inflación de los últimos 12 meses. El SMMLV de un año nuevo sube según `incremento_smmlv_proximo_pct` de `serie.json`, hoy **8,0 %** (extremo alto del rango de prensa de 6–8 %; el decreto de 2027 no estaba publicado). Con `null` sube como la inflación de 12 meses (SMMLV real constante). Para probar otro escenario sin editar el archivo: `python pronosticar.py --incremento-smmlv 6`. Los pronósticos de enero en adelante dependen de este supuesto; reemplácelo cuando salga el decreto. Son pronósticos estadísticos, no escenarios de política.
 

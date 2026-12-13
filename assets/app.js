@@ -22,16 +22,17 @@
   }
   function buscar(lista, pred) { return (lista || []).filter(pred)[0]; }
 
-  if (!D || D.esquema !== 1) {
+  if (!D || D.esquema !== 2) {
     mostrarError('No se encontraron datos válidos. Ejecute «python publicar.py» para generarlos.');
     return;
   }
 
   var anios = D.periodo.anios, A = anios[0], B = anios[1];
-  var estado = { universo: 'todos', universoD: 'todos', variable: 'media_real' };
+  var estado = { universo: 'todos', universoD: 'todos', variable: 'media_real', grupoGob: 'asalariados', variableGob: 'media_real', medidaGob: 'dentro' };
   var GRUPOS_SERIE = ['asalariados', 'publico', 'particular', 'cuenta_propia', 'ocupados_remunerables'];
   var ESCENARIOS = ['base', 'sin_ingresos_cero', 'recorte_p99', 'sin_primer_mes', 'smmlv_unico_por_ano'];
   var VARIABLES = ['media_real', 'mediana_real', 'mediana_hora_real', 'ocupados'];
+  var CAMPO = { media_real: 'media', mediana_real: 'mediana', mediana_hora_real: 'mediana_hora', ocupados: 'ocupados' };
 
   var inter = function (g, u) { return buscar(D.intervalos, function (r) { return r.grupo === g && r.universo === u; }); };
   var vari = function (g, u) { return buscar(D.variaciones, function (r) { return r.grupo === g && r.universo === u; }); };
@@ -44,17 +45,18 @@
     document.querySelectorAll('[data-dato="base"]').forEach(function (n) { n.textContent = baseTxt; });
     document.querySelectorAll('[data-dato="anio-i"]').forEach(function (n) { n.textContent = A; });
     document.querySelectorAll('[data-dato="anio-f"]').forEach(function (n) { n.textContent = B; });
-    var m = D.periodo.meses;
-    var rango = f.mesLargoNum(A, m[0]).split(' de ')[0] + ' a ' + f.mesLargoNum(A, m[m.length - 1]).split(' de ')[0];
     var ultimo = D.serie && D.serie.length ? D.serie[D.serie.length - 1].fecha : null;
+    var primero = D.serie && D.serie.length ? D.serie[0].fecha : null;
+    var gobs = nombresGobiernos();
     frase($('entradilla'), [
-      'Cuánto cambió, en pesos de ' + baseTxt + ', lo que ganan los ocupados entre ',
-      { b: A + ' y ' + B }, ' (' + rango + '), qué parte se debe a la composición del empleo y qué se espera para los próximos meses.'
+      'Cuánto cambió, en pesos de ' + baseTxt + ', lo que ganan los ocupados durante ',
+      { b: gobs.length ? 'los últimos ' + (gobs.length === 4 ? 'cuatro' : gobs.length) + ' gobiernos' : 'el período analizado' },
+      ', medido con el mismo criterio para todos, y qué se espera para los próximos meses.'
     ]);
     var filas = [
       ['Fuente', 'DANE · GEIH'],
-      ['Meses comparados', rango],
-      ['Último dato' + (ultimo ? '' : ''), ultimo ? f.mesLargo(ultimo) : baseTxt],
+      ['Datos', primero && ultimo ? f.mesCorto(primero) + ' a ' + f.mesCorto(ultimo) : baseTxt],
+      ['Períodos presidenciales', gobs.length ? gobs.map(function (g) { return g.nombre; }).join(', ') : 'sin dato'],
       ['Ejecución', f.fechaHora(D.ejecucion_utc || D.generado_utc)],
       ['Versión del código', D.commit || 'sin dato']
     ];
@@ -68,22 +70,189 @@
     });
   }
 
+  /* ---------- Gobiernos ---------- */
+  var GRUPOS_GOB = ['asalariados', 'particular', 'publico', 'cuenta_propia', 'ocupados_remunerables'];
+  var VARIABLES_GOB = ['media_real', 'mediana_real', 'mediana_hora_real', 'ocupados', 'smmlv_real'];
+  var CORTO = { p1: '2010–14', p2: '2014–18', p3: '2018–22', p4: '2022–26' };
+  function gobFilas(g, v) {
+    var grupo = v === 'smmlv_real' ? 'smmlv' : g;
+    return (D.gobiernos || []).filter(function (r) { return r.grupo === grupo && r.variable === v; });
+  }
+  function etiquetaGob(r) { return r.gobierno; }
+  function nombresGobiernos() {
+    return gobFilas('asalariados', 'media_real').map(function (r) { return { nombre: r.gobierno, clave: r.clave }; });
+  }
+  function sumarMeses(ym, k) {
+    var p = ym.split('-'), n = (+p[0]) * 12 + (+p[1] - 1) + k;
+    return Math.floor(n / 12) + '-' + ('0' + (n % 12 + 1)).slice(-2);
+  }
+  function serieContigua(g, v) {
+    var mapa = {}, fechas = [];
+    if (v === 'smmlv_real') { (D.smmlv_real || []).forEach(function (r) { mapa[r.fecha] = r.v; fechas.push(r.fecha); }); }
+    else (D.serie || []).forEach(function (r) {
+      if (r.grupo !== g) return;
+      mapa[r.fecha] = r[CAMPO[v]];
+      fechas.push(r.fecha);
+    });
+    if (!fechas.length) return [];
+    fechas.sort();
+    var out = [], c = fechas[0], fin = fechas[fechas.length - 1];
+    while (c <= fin) { out.push({ fecha: c, v: mapa[c] == null ? null : mapa[c] }); c = sumarMeses(c, 1); }
+    return out;
+  }
+  function cobertura(g, desde, hasta) {
+    var xs = (D.serie || []).filter(function (r) { return r.grupo === g && r.fecha >= desde && r.fecha <= hasta && r.cobertura != null; });
+    if (!xs.length) return null;
+    return xs.reduce(function (a, r) { return a + r.cobertura; }, 0) / xs.length;
+  }
+
+  function textoGobiernos() {
+    var g = estado.grupoGob, v = estado.variableGob;
+    var filas = gobFilas(g, v);
+    if (!filas.length) { $('txt-gobiernos').textContent = 'Sin comparación por gobierno en esta ejecución.'; $('aviso-gobiernos').hidden = true; return; }
+    var sujeto = v === 'smmlv_real' ? 'El salario mínimo legal real' : (E.variablesLargo[v].charAt(0).toUpperCase() + E.variablesLargo[v].slice(1) + ' de ' + gl(g).toLowerCase());
+    var partes = [sujeto + ' cambió entre el primer y el último año de cada período presidencial: '];
+    filas.forEach(function (r, i) {
+      partes.push('período ' + r.gobierno + ' ', { b: f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '') }, i < filas.length - 1 ? '; ' : '.');
+    });
+    partes.push(' Es la misma regla para todos: promedio de 12 meses en pesos constantes de ' + baseTxt + '.');
+    frase($('txt-gobiernos'), partes);
+    var av = $('aviso-gobiernos');
+    var c19 = cobertura(g, '2019-01', '2019-12'), c21 = cobertura(g, '2021-01', '2021-12');
+    var t = '† Entre diciembre de 2020 y enero de 2021 la fuente cambia (empalme del DANE hasta 2020, marco 2018 desde 2021), y entre marzo y julio de 2020 no se recogieron ingresos. ' +
+      'Las comparaciones que cruzan esa fecha son menos firmes.';
+    if (c19 != null && c21 != null && v !== 'ocupados' && v !== 'smmlv_real') {
+      t += ' La proporción de ocupados del grupo con ingreso reportado fue ' + f.pct(100 * c19, 0, false) + ' en 2019 y ' + f.pct(100 * c21, 0, false) + ' en 2021.';
+    }
+    var ob = serieContigua(g, v), dic = null, ene = null;
+    ob.forEach(function (r) { if (r.fecha === '2020-12') dic = r.v; if (r.fecha === '2021-01') ene = r.v; });
+    if (dic != null && ene != null && v !== 'smmlv_real') {
+      t += ' En esta serie, enero de 2021 es ' + f.pct(100 * (ene / dic - 1), 0, true) + ' frente a diciembre de 2020: parte de ese salto es del cambio de fuente, no solo de la economía.';
+    }
+    av.textContent = t;
+    av.hidden = false;
+  }
+
+  function lineaGob() {
+    var g = estado.grupoGob, v = estado.variableGob;
+    var host = $('lienzo-g0');
+    var filas = gobFilas(g, v);
+    var obs = serieContigua(g, v);
+    if (!filas.length || !obs.length) { host.textContent = 'Sin serie larga en esta ejecución.'; return; }
+    var largo = E.variablesLargo[v];
+    $('cap-g0').textContent = largo.charAt(0).toUpperCase() + largo.slice(1) + (v === 'smmlv_real' ? '' : ', ' + gl(g).toLowerCase()) +
+      (v === 'ocupados' ? '' : ' (pesos de ' + baseTxt + ')') + ': estimación mensual y promedio de 12 meses';
+    var bandas = filas.map(function (r) { return { nombre: etiquetaGob(r), corto: CORTO[r.clave] || r.gobierno, desde: r.desde, hasta: r.hasta }; });
+    var ventanas = [];
+    filas.forEach(function (r) {
+      ventanas.push({ desde: r.desde, hasta: sumarMeses(r.desde, 11), v: r.inicial });
+      ventanas.push({ desde: sumarMeses(r.hasta, -11), hasta: r.hasta, v: r.final, hueco: !!r.cruza });
+    });
+    var cortes = filas.some(function (r) { return r.cruza; }) ? [{ fecha: '2021-01', texto: 'Cambio de fuente' }] : [];
+    G.lineaGobiernos(host, obs, bandas, ventanas, cortes, {
+      titulo: largo + ' por mes y promedio de 12 meses del primer y último año de cada gobierno. Use las flechas del teclado para recorrer los meses.',
+      eje: function (x) { return f.eje(x, v); }, valor: function (x) { return f.valor(x, v); }
+    });
+    G.tabla($('tabla-g0'), ['Gobierno', 'Primer año', 'Último año', 'Cambio'], filas.map(function (r) {
+      return { celdas: [etiquetaGob(r), f.valor(r.inicial, v), f.valor(r.final, v), f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '')] };
+    }));
+    var ley = $('leyenda-g0');
+    ley.textContent = '';
+    [['llave--linea', 'Estimación mensual'], ['llave--ventana', 'Promedio de 12 meses (primer y último año)'],
+      ['', 'Franjas grises alternas: períodos presidenciales. Línea punteada: cambio de fuente. Los meses sin línea no tienen ingresos recogidos.']]
+      .forEach(function (p) {
+        var s = document.createElement('span');
+        if (p[0]) { var k = document.createElement('i'); k.className = 'llave ' + p[0]; s.appendChild(k); }
+        s.appendChild(document.createTextNode(p[1])); ley.appendChild(s);
+      });
+  }
+
+  function barrasGob() {
+    var g = estado.grupoGob, v = estado.variableGob, m = estado.medidaGob;
+    var host = $('lienzo-gg');
+    var todas = gobFilas(g, v);
+    var dentro = m === 'dentro';
+    var filas = todas.filter(function (r) { return dentro || r.vs_anterior != null; }).map(function (r, i, arr) {
+      var previo = todas[todas.indexOf(r) - 1];
+      return dentro
+        ? { etiqueta: etiquetaGob(r), v: r.dentro, lo: r.dentro_inf, hi: r.dentro_sup, hueco: !!r.cruza, r: r, ini: r.inicial, fin: r.final, anual: r.dentro_anual }
+        : { etiqueta: r.gobierno + ' frente a ' + (previo ? previo.gobierno : ''), v: r.vs_anterior, lo: r.vs_inf, hi: r.vs_sup, hueco: !!r.vs_cruza, r: r,
+            ini: previo ? previo.final : null, fin: r.final, anual: r.vs_anual };
+    });
+    var largo = E.variablesLargo[v];
+    $('cap-gg').textContent = 'Cambio real ' + (dentro ? 'entre el primer y el último año de cada gobierno' : 'del último año de cada gobierno frente al último año del anterior') +
+      ': ' + largo + (v === 'smmlv_real' ? '' : ', ' + gl(g).toLowerCase());
+    if (!filas.length) { host.textContent = 'Sin datos para esta medida.'; return; }
+    G.puntosConIntervalo(host, filas, {
+      titulo: 'Cambio de ' + largo + ' ' + (dentro ? 'dentro de cada gobierno' : 'frente al gobierno anterior'),
+      leer: function (r) { return r.etiqueta + ': ' + f.pct(r.v) + (r.lo != null ? ', intervalo aproximado ' + f.pct(r.lo) + ' a ' + f.pct(r.hi) : '') + (r.hueco ? '; cruza el cambio de fuente de 2021' : ''); },
+      tip: function (r) {
+        var l = [f.pct(r.v), r.etiqueta, f.valor(r.ini, v) + ' → ' + f.valor(r.fin, v), 'Por año: ' + f.pct(r.anual, 1, true)];
+        if (r.lo != null) l.push('Intervalo 95 % aprox.: ' + f.pct(r.lo) + ' a ' + f.pct(r.hi));
+        if (r.hueco) l.push('Cruza el cambio de fuente de 2021');
+        return l;
+      }
+    });
+    G.tabla($('tabla-gg'), ['Comparación', 'Valor inicial', 'Valor final', 'Cambio', 'Por año', 'Intervalo 95 %'], filas.map(function (r) {
+      return { celdas: [r.etiqueta + (r.hueco ? ' †' : ''), f.valor(r.ini, v), f.valor(r.fin, v), f.pct(r.v, 1, true), f.pct(r.anual, 1, true),
+        r.lo != null ? f.pct(r.lo) + ' a ' + f.pct(r.hi) : '—'] };
+    }));
+    var ley = $('leyenda-gg');
+    ley.textContent = '';
+    [['llave--punto', 'Comparación en una sola fuente'], ['llave--hueco', 'Cruza el cambio de fuente (†)']].forEach(function (p) {
+      var s = document.createElement('span'), k = document.createElement('i');
+      k.className = 'llave ' + p[0]; s.appendChild(k); s.appendChild(document.createTextNode(p[1])); ley.appendChild(s);
+    });
+  }
+
+  function cuadroGob() {
+    var v = estado.variableGob;
+    var host = $('tabla-cg');
+    var gobs = nombresGobiernos();
+    if (!gobs.length) { host.textContent = 'Sin comparación por gobierno en esta ejecución.'; return; }
+    $('cap-cg').textContent = 'Cambio de la ' + E.variablesLargo[v] + ' en cada gobierno, por grupo';
+    var grupos = v === 'smmlv_real' ? ['smmlv'] : GRUPOS_GOB;
+    G.tabla(host, ['Grupo'].concat(gobs.map(function (x) { return x.nombre; })), grupos.map(function (g) {
+      var filas = gobFilas(g, v);
+      return { destacada: g === estado.grupoGob, celdas: [g === 'smmlv' ? 'Salario mínimo legal' : gl(g)].concat(gobs.map(function (x) {
+        var r = buscar(filas, function (y) { return y.clave === x.clave; });
+        return r && r.dentro != null ? f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '') : '—';
+      })) };
+    }));
+  }
+
+  function gobiernos() { textoGobiernos(); cuadroGob(); }
+
   /* ---------- Resumen ---------- */
   function resumen() {
-    var ic = inter('asalariados', 'todos');
     var guia = $('cifra-guia');
     guia.textContent = '';
-    if (ic) {
-      var v = document.createElement('div'); v.className = 'cifra-guia__valor'; v.textContent = f.pct(ic.variacion, 1, true);
-      var t = document.createElement('div'); t.className = 'cifra-guia__texto';
-      frase(t, ['Cambio real del ingreso medio de los asalariados entre ' + A + ' y ' + B +
-        '. Intervalo aproximado del 95 %: de ', { b: f.pct(ic.inf95, 1, true) }, ' a ', { b: f.pct(ic.sup95, 1, true) }, '.']);
-      guia.appendChild(v); guia.appendChild(t);
+    var cg = gobFilas('asalariados', 'media_real');
+    if (cg.length) {
+      var intro = document.createElement('p'); intro.className = 'cifra-guia__texto';
+      intro.textContent = 'Cambio real de la media del ingreso de los asalariados entre el primer y el último año de cada gobierno.';
+      var dl = document.createElement('dl'); dl.className = 'cifras4';
+      cg.forEach(function (r) {
+        var div = document.createElement('div');
+        var dt = document.createElement('dt'); dt.textContent = etiquetaGob(r);
+        var dd = document.createElement('dd'); dd.textContent = f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '');
+        div.appendChild(dt); div.appendChild(dd); dl.appendChild(div);
+      });
+      guia.appendChild(intro); guia.appendChild(dl);
     }
     var ol = $('hallazgos');
     ol.textContent = '';
     function add(partes) { var li = document.createElement('li'); frase(li, partes); ol.appendChild(li); }
 
+    if (cg.length) {
+      var ant = cg.filter(function (r) { return r.vs_anterior != null; });
+      var p1 = ['Frente al último año del gobierno anterior, la media de los asalariados cambió: '];
+      ant.forEach(function (r, i) {
+        p1.push('período ' + r.gobierno + ' ', { b: f.pct(r.vs_anterior, 1, true) + (r.vs_cruza ? ' †' : '') }, i < ant.length - 1 ? '; ' : '.');
+      });
+      p1.push(' El período incluye la pandemia de 2020, sin ingresos recogidos entre marzo y julio, y un cambio de fuente en enero de 2021 (†).');
+      add(p1);
+    }
     var todos = (D.intervalos || []).filter(function (r) { return r.universo === 'todos'; })
       .sort(function (a, b) { return b.variacion - a.variacion; });
     if (todos.length > 1) {
@@ -167,7 +336,6 @@
   }
 
   /* ---------- Gráfico 2 y pronóstico ---------- */
-  var CAMPO = { media_real: 'media', mediana_real: 'mediana', mediana_hora_real: 'mediana_hora', ocupados: 'ocupados' };
   function serie() {
     var v = estado.variable;
     var host = $('lienzo-g2');
@@ -177,14 +345,16 @@
       (v === 'ocupados' ? '' : ' (pesos de ' + baseTxt + ')') + ', por grupo: observado y pronóstico';
     var filasTabla = [], pendientes = [];
     GRUPOS_SERIE.forEach(function (g) {
-      var obs = D.serie.filter(function (r) { return r.grupo === g && r[CAMPO[v]] != null; })
-        .map(function (r) { return { fecha: r.fecha, v: r[CAMPO[v]], se: r.se }; });
+      var se = {};
+      D.serie.forEach(function (r) { if (r.grupo === g) se[r.fecha] = r.se; });
+      var obs = serieContigua(g, v).map(function (r) { return { fecha: r.fecha, v: r.v, se: se[r.fecha] }; });
+      if (!obs.some(function (r) { return r.v != null; })) obs = [];
       var pron = D.pronostico ? D.pronostico.filas.filter(function (r) { return r.grupo === g && r.variable === v; }) : [];
       if (!obs.length) return;
       var panel = document.createElement('div'); panel.className = 'panel';
       var h = document.createElement('h3'); h.className = 'panel__titulo'; h.textContent = gl(g);
       var val = document.createElement('p'); val.className = 'panel__valor';
-      var ult = obs[obs.length - 1];
+      var ult = obs.filter(function (r) { return r.v != null; }).pop();
       val.textContent = f.mesCorto(ult.fecha) + ': ' + f.valor(ult.v, v) +
         (pron.length ? ' · ' + f.mesCorto(pron[pron.length - 1].fecha) + ': ' + f.valor(pron[pron.length - 1].p, v) : '');
       var lienzo = document.createElement('div');
@@ -420,12 +590,19 @@
   }
 
   function iniciar() {
-    portada(); resumen(); metodo(); cuadroModelos();
+    portada(); resumen(); gobiernos(); metodo(); cuadroModelos();
     var universos = Object.keys(E.universos).map(function (k) { return { valor: k, texto: E.universos[k] }; });
+    segmentado('ctl-grupo-gob', GRUPOS_GOB.map(function (k) { return { valor: k, texto: gl(k) }; }),
+      function () { return estado.grupoGob; }, function (v) { estado.grupoGob = v; gobiernos(); lineaGob(); barrasGob(); });
+    segmentado('ctl-variable-gob', VARIABLES_GOB.map(function (k) { return { valor: k, texto: E.variables[k] }; }),
+      function () { return estado.variableGob; }, function (v) { estado.variableGob = v; gobiernos(); lineaGob(); barrasGob(); });
+    segmentado('ctl-medida-gob', [{ valor: 'dentro', texto: 'Primer a último año' }, { valor: 'vs', texto: 'Frente al gobierno anterior' }],
+      function () { return estado.medidaGob; }, function (v) { estado.medidaGob = v; barrasGob(); });
     segmentado('ctl-universo', universos, function () { return estado.universo; }, function (v) { estado.universo = v; comparacion(); sensibilidad(); });
     segmentado('ctl-universo-d', universos, function () { return estado.universoD; }, function (v) { estado.universoD = v; descomposicion(); });
     segmentado('ctl-variable', VARIABLES.map(function (k) { return { valor: k, texto: E.variables[k] }; }),
       function () { return estado.variable; }, function (v) { estado.variable = v; serie(); });
+    registrar('lienzo-g0', lineaGob); registrar('lienzo-gg', barrasGob);
     registrar('lienzo-g1', comparacion); registrar('lienzo-g2', serie); registrar('lienzo-g3', horas);
     registrar('lienzo-g4', descomposicion); registrar('lienzo-g5', sensibilidad);
     redibujar(true);

@@ -181,9 +181,9 @@ def _combine(per_model: dict) -> tuple[np.ndarray, np.ndarray] | None:
 
 def backtest_series(task: tuple) -> pd.DataFrame:
     """Origen rodante para una serie; devuelve errores por modelo, origen y horizonte."""
-    key, y, X_all, horizon, min_train = task
+    key, y, X_all, horizon, min_train, step_origin, imputed = task
     rows = []
-    for origin in range(min_train, len(y) - 1):
+    for origin in range(min_train, len(y) - 1, step_origin):
         h = min(horizon, len(y) - origin)
         train, X_train = y.iloc[:origin], X_all[:origin]
         X_test = X_all[origin : origin + h]
@@ -193,7 +193,7 @@ def backtest_series(task: tuple) -> pd.DataFrame:
             per_model = {**per_model, "combinado": combined}
         for name, (mean, sd) in per_model.items():
             for step in range(h):
-                if np.isfinite(mean[step]):
+                if np.isfinite(mean[step]) and not imputed[origin + step]:
                     rows.append(
                         (*key, name, origin, step + 1, y.iloc[origin + step], mean[step], sd[step])
                     )
@@ -292,8 +292,16 @@ def run_forecasts(
     horizon: int = 6,
     min_train: int = 24,
     workers: int | None = None,
+    origin_step: int = 1,
+    max_gap: int = 6,
 ):
-    """Backtest, selección y pronóstico final para cada (grupo, variable)."""
+    """Backtest, selección y pronóstico final para cada (grupo, variable).
+
+    Los huecos de hasta ``max_gap`` meses consecutivos (p. ej. marzo-julio de
+    2020, cuando el DANE no recogió ingresos) se interpolan en logaritmos para
+    poder ajustar los modelos, y nunca se usan como valor observado al medir
+    errores del backtest. ``origin_step`` espacia los orígenes del backtest.
+    """
     dates = pd.DatetimeIndex(sorted(series["fecha"].unique()))
     expected = pd.date_range(dates[0], dates[-1], freq="MS")
     if len(dates) != len(expected):
@@ -308,9 +316,25 @@ def run_forecasts(
     for group in groups:
         for variable in variables:
             part = series[series["grupo"] == group].set_index("fecha")[variable].reindex(dates)
-            if part.isna().any() or (part <= 0).any():
+            missing_mask = part.isna()
+            if (part.dropna() <= 0).any() or missing_mask.all():
                 continue
-            tasks.append(((group, variable), np.log(part), X_all, horizon, min_train))
+            if missing_mask.iloc[0] or missing_mask.iloc[-1]:
+                continue
+            run_lengths = missing_mask.groupby((~missing_mask).cumsum()).sum()
+            if run_lengths.max() > max_gap:
+                continue
+            tasks.append(
+                (
+                    (group, variable),
+                    np.log(part).interpolate(method="linear"),
+                    X_all,
+                    horizon,
+                    min_train,
+                    origin_step,
+                    missing_mask.to_numpy(),
+                )
+            )
     with ProcessPoolExecutor(max_workers=workers) as pool:
         backtest = pd.concat(list(pool.map(backtest_series, tasks)), ignore_index=True)
         missing = (set(RUNNERS) - set(DIAGNOSTIC) - set(backtest["modelo"])) | (
@@ -329,7 +353,7 @@ def run_forecasts(
             list(
                 pool.map(
                     final_forecast,
-                    [(k, y, X, horizon, floors_by_series.get(k, {})) for k, y, X, _, _ in tasks],
+                    [(k, y, X, horizon, floors_by_series.get(k, {})) for k, y, X, *_ in tasks],
                 )
             ),
             ignore_index=True,
