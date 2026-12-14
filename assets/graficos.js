@@ -273,10 +273,15 @@
       previo = true;
     });
     el('path', { d: trazo, class: 'linea linea--fina' }, svg);
+    var nCorte = 0;
     cortes.forEach(function (c) {
       if (idx[c.fecha] == null) return;
-      el('line', { x1: x(idx[c.fecha]), x2: x(idx[c.fecha]), y1: arriba, y2: H - abajo, class: 'corte' }, svg);
-      el('text', { class: 't-corte', x: x(idx[c.fecha]) + 4, y: H - abajo - 6 }, svg, c.texto);
+      var cx = x(idx[c.fecha]);
+      el('line', { x1: cx, x2: cx, y1: arriba, y2: H - abajo, class: 'corte' }, svg);
+      var derecha = cx + 6 + c.texto.length * 5.6 > W - 4;
+      el('text', { class: 't-corte', x: derecha ? cx - 4 : cx + 4, y: H - abajo - 6 - 13 * (W < 560 ? nCorte : 0),
+        'text-anchor': derecha ? 'end' : 'start' }, svg, c.texto);
+      nCorte += 1;
     });
     ventanas.forEach(function (w) {
       var a = x(inicio(w.desde)), c = x(fin(w.hasta));
