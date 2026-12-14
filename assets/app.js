@@ -243,7 +243,7 @@
       cg.forEach(function (r) {
         var div = document.createElement('div');
         var dt = document.createElement('dt'); dt.textContent = etiquetaGob(r);
-        var dd = document.createElement('dd'); dd.textContent = f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '');
+        var dd = document.createElement('dd'); dd.textContent = f.pct(r.dentro, 1, true) + (r.cruza ? '\u00a0†' : '');
         div.appendChild(dt); div.appendChild(dd); dl.appendChild(div);
       });
       guia.appendChild(intro); guia.appendChild(dl);

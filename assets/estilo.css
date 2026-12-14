@@ -36,7 +36,7 @@
   --orange: #f47230;
   --serif: "Source Serif 4", Charter, "Iowan Old Style", Georgia, serif;
   --sans: "Plex Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
-  --medida: 38rem;
+  --medida: 44rem;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -96,9 +96,9 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 h1 {
   font-size: clamp(2.2rem, 1.2rem + 4.2vw, 4.1rem);
   line-height: 1.04; letter-spacing: -.018em; font-weight: 600;
-  margin: 0 0 1.25rem; max-width: 18ch; text-wrap: balance;
+  margin: 0 0 1.25rem; max-width: 22ch; text-wrap: balance;
 }
-.entradilla { font-size: clamp(1.15rem, 1rem + .6vw, 1.4rem); line-height: 1.45; color: var(--ink-2); max-width: 42rem; margin: 0 0 2rem; }
+.entradilla { font-size: clamp(1.15rem, 1rem + .6vw, 1.4rem); line-height: 1.45; color: var(--ink-2); max-width: 54rem; margin: 0 0 2rem; text-wrap: pretty; hyphens: auto; }
 .ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0; border-top: 1px solid var(--rule); }
 .ficha > div { padding: .8rem 1rem .9rem 0; border-bottom: 1px solid var(--rule); }
 .ficha dt { font-family: var(--sans); font-size: .75rem; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
@@ -119,14 +119,17 @@ h1 {
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 1.25rem;
   padding-block: clamp(36px, 6vw, 72px) 0; border-bottom: 1px solid var(--rule); padding-bottom: clamp(32px, 5vw, 56px);
 }
-.seccion > .texto { grid-column: 1 / span 7; max-width: var(--medida); }
+.seccion > .texto { grid-column: 1 / span 8; max-width: var(--medida); }
 .seccion > .nota { grid-column: 9 / span 4; align-self: start; }
 .seccion > .control, .seccion > figure { grid-column: 1 / -1; }
 .seccion:last-of-type { border-bottom: 0; }
 h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem); line-height: 1.15; letter-spacing: -.01em; font-weight: 600; margin: 0 0 .9rem; text-wrap: balance; }
 h3 { font-family: var(--sans); font-size: .85rem; letter-spacing: .07em; text-transform: uppercase; font-weight: 600; color: var(--ink-2); margin: 1.8rem 0 .4rem; }
 p { margin: 0 0 1rem; }
-.texto p { text-wrap: pretty; }
+.texto p, .texto li, .aviso-fuente { text-wrap: pretty; hyphens: auto; hyphenate-limit-chars: 6 3; }
+@media (min-width: 700px) {
+  .entradilla, .texto p, .texto li, .aviso-fuente { text-align: justify; }
+}
 .nota { font-size: .95rem; line-height: 1.5; color: var(--ink-2); border-top: 1px solid var(--ink); padding-top: .6rem; }
 .nota p:last-child { margin-bottom: 0; }
 .nota__rotulo { font-family: var(--sans); font-size: .75rem; letter-spacing: .07em; text-transform: uppercase; color: var(--ink); margin-bottom: .4rem !important; }
@@ -135,7 +138,7 @@ p { margin: 0 0 1rem; }
 /* Resumen */
 .cifra-guia { margin: 1.4rem 0 1.6rem; }
 .cifra-guia__valor { font-family: var(--sans); font-weight: 600; font-size: clamp(3.4rem, 2rem + 6vw, 6rem); line-height: .95; letter-spacing: -.02em; }
-.cifra-guia__texto { font-size: 1.05rem; color: var(--ink-2); max-width: 30rem; margin-top: .5rem; }
+.cifra-guia__texto { font-size: 1.05rem; color: var(--ink-2); max-width: var(--medida); margin-top: .5rem; }
 .hallazgos { list-style: none; margin: 0; padding: 0; counter-reset: h; }
 .hallazgos li { border-top: 1px solid var(--rule); padding: .85rem 0; }
 .hallazgos b { font-family: var(--sans); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -209,10 +212,10 @@ svg .fila-foco:hover .golpe, svg .fila-foco:focus .golpe { fill: var(--paper-2);
 .llave--banda { width: 18px; height: 10px; background: var(--blue); opacity: .2; }
 
 /* Cifras por gobierno */
-.cifras4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0; margin: 0; border-top: 1px solid var(--ink); }
+.cifras4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 0; margin: 0; border-top: 1px solid var(--ink); }
 .cifras4 > div { padding: .7rem 1rem .8rem 0; border-bottom: 1px solid var(--rule); }
 .cifras4 dt { font-family: var(--sans); font-size: .75rem; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
-.cifras4 dd { margin: .15rem 0 0; font-family: var(--sans); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.cifras4 dd { margin: .15rem 0 0; font-family: var(--sans); font-size: clamp(1.3rem, 1.1rem + .6vw, 1.65rem); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap; }
 .cifras4 dd small { display: block; font-size: .75rem; font-weight: 400; color: var(--ink-2); margin-top: .25rem; }
 .aviso-fuente { font-family: var(--sans); font-size: .85rem; color: var(--ink-2); border-left: 3px solid var(--orange); padding-left: .8rem; margin: 1rem 0 0; max-width: var(--medida); }
 
@@ -275,3 +278,7 @@ tr.destacada td, tr.destacada th { font-weight: 600; }
   details > :not(summary) { display: block; }
   .tabla-vista { display: none; }
 }
+
+/* Espacios tras tablas y cifras */
+.desborde + p, table + p { margin-top: 1rem; }
+.cifras4 > div { padding-right: 1.4rem; }
