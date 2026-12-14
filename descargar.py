@@ -16,7 +16,11 @@ def main(argv=None):
     parser.add_argument("--conservar-zips", action="store_true")
     parser.add_argument(
         "--serie", action="store_true",
-        help="Toda la serie mensual publicada desde 2010-01 (para pronósticos)",
+        help="Toda la serie mensual publicada desde --desde (para gobiernos y pronósticos)",
+    )
+    parser.add_argument(
+        "--desde", type=int, default=2002,
+        help="Con --serie, primer año a descargar (2002 a 2005 y 2008 a 2009 vienen de la MESEP homologada)",
     )
     arguments = parser.parse_args(argv)
     return acquire(
@@ -24,6 +28,7 @@ def main(argv=None):
         arguments.ipc,
         arguments.cache,
         None if arguments.serie else load_methodology(arguments.metodologia),
+        first=(arguments.desde, 1),
         keep_zips=arguments.conservar_zips,
     )
 

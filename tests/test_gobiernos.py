@@ -30,9 +30,9 @@ def _series(level):
 
 class GovernmentTests(unittest.TestCase):
     def test_windows_are_twelve_months_from_august(self):
-        start, end = GOBIERNOS[2].ventana(False)
+        start, end = GOBIERNOS[4].ventana(False)
         self.assertEqual((start.year, start.month, end.year, end.month), (2018, 8, 2019, 7))
-        start, end = GOBIERNOS[2].ventana(True)
+        start, end = GOBIERNOS[4].ventana(True)
         self.assertEqual((start.year, start.month, end.year, end.month), (2021, 8, 2022, 7))
 
     def test_change_within_and_against_previous_government(self):
@@ -40,9 +40,9 @@ class GovernmentTests(unittest.TestCase):
         flat = lambda d: 1000.0 * (1.10 if d >= pd.Timestamp("2014-08-01") else 1.0)
         table = compute(_series(flat), smmlv)
         rows = table[(table.grupo == "g") & (table.variable == "media_real")].set_index("clave")
-        self.assertAlmostEqual(rows.loc["p1", "var_dentro_pct"], 0.0, places=6)
-        self.assertAlmostEqual(rows.loc["p2", "var_vs_anterior_pct"], 10.0, places=6)
-        self.assertTrue(rows.loc["p3", "var_dentro_inf95"] <= rows.loc["p3", "var_dentro_pct"])
+        self.assertAlmostEqual(rows.loc["p3", "var_dentro_pct"], 0.0, places=6)
+        self.assertAlmostEqual(rows.loc["p4", "var_vs_anterior_pct"], 10.0, places=6)
+        self.assertTrue(rows.loc["p5", "var_dentro_inf95"] <= rows.loc["p5", "var_dentro_pct"])
 
     def test_source_change_flag_and_missing_months(self):
         smmlv = pd.Series(1.0, index=pd.date_range("2010-01-01", "2026-09-01", freq="MS"))
@@ -51,18 +51,40 @@ class GovernmentTests(unittest.TestCase):
         series.loc[gap, ["media_real", "se_media"]] = np.nan
         table = compute(series, smmlv)
         rows = table[(table.grupo == "g") & (table.variable == "media_real")].set_index("clave")
-        self.assertTrue(rows.loc["p3", "cruza_cambio_fuente"])
-        self.assertFalse(rows.loc["p4", "cruza_cambio_fuente"])
-        self.assertAlmostEqual(rows.loc["p3", "var_dentro_pct"], 0.0, places=6)
+        self.assertTrue(rows.loc["p5", "cruza_cambio_fuente"])
+        self.assertFalse(rows.loc["p6", "cruza_cambio_fuente"])
+        self.assertAlmostEqual(rows.loc["p5", "var_dentro_pct"], 0.0, places=6)
         smmlv_rows = table[table.grupo == "smmlv"]
         self.assertFalse(smmlv_rows["cruza_cambio_fuente"].any())
 
-    def test_incomplete_last_window_is_skipped(self):
+    def test_incomplete_last_window_is_shifted_back(self):
         smmlv = pd.Series(1.0, index=pd.date_range("2010-01-01", "2026-09-01", freq="MS"))
         series = _series(lambda d: 1000.0)
         series = series[series.fecha <= "2025-12-01"]
         table = compute(series, smmlv.loc[:"2025-12-01"])
-        self.assertNotIn("p4", set(table["clave"]))
+        row = table[(table.grupo == "g") & (table.variable == "media_real") & (table.clave == "p6")].iloc[0]
+        self.assertEqual(row["ultima_desplazada"], 1)
+        self.assertEqual(row["ventana_final_desde"], "2024-08")
+
+
+    def test_last_window_is_moved_back_when_the_term_has_no_data_and_rupture_is_not_crossed(self):
+        dates = pd.date_range("2002-01-01", "2005-12-01", freq="MS").append(
+            pd.date_range("2008-01-01", "2012-12-01", freq="MS")
+        )
+        series = pd.DataFrame(
+            {
+                "fecha": dates, "grupo": "g", "media_real": 1000.0, "mediana_real": 1.0,
+                "mediana_hora_real": 1.0, "ocupados": 1.0, "se_media": 1.0, "cobertura_ingreso": 1.0,
+            }
+        )
+        smmlv = pd.Series(1.0, index=pd.date_range("2002-01-01", "2012-12-01", freq="MS"))
+        table = compute(series, smmlv)
+        rows = table[(table.grupo == "g") & (table.variable == "media_real")].set_index("clave")
+        self.assertEqual(rows.loc["p1", "ultima_desplazada"], 1)
+        self.assertEqual(rows.loc["p1", "ventana_final_desde"], "2004-08")
+        self.assertAlmostEqual(rows.loc["p1", "var_dentro_pct"], 0.0, places=6)
+        self.assertTrue(np.isnan(rows.loc["p2", "var_dentro_pct"]))  # sin datos del primer año
+        self.assertTrue(np.isnan(rows.loc["p2", "var_vs_anterior_pct"]))  # cruza la ruptura de 2006
 
 
 class SourceParsingTests(unittest.TestCase):

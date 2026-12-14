@@ -91,6 +91,7 @@ class SerieConfig:
     groups: tuple[str, ...]
     variables: tuple[str, ...]
     origin_step: int = 1
+    history_first_period: tuple[int, int] | None = None
 
 
 def load_serie_config(path: Path) -> SerieConfig:
@@ -111,6 +112,9 @@ def load_serie_config(path: Path) -> SerieConfig:
             groups=tuple(raw["grupos"]),
             variables=tuple(raw["variables"]),
             origin_step=int(raw.get("paso_origen", 1)),
+            history_first_period=tuple(int(v) for v in raw["primer_periodo_historico"])
+            if "primer_periodo_historico" in raw
+            else None,
         )
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         raise DataValidationError(

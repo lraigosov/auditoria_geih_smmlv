@@ -1,12 +1,28 @@
 # Auditoría reproducible del ingreso laboral colombiano
 
-**Estado:** pipeline modular con obtención automatizada de insumos, validado con datos sintéticos (36 pruebas) y ejecutado sobre la GEIH real de enero de 2010 a septiembre de 2026 con el índice oficial de precios del DANE. Los resultados son descriptivos: no replican cálculos de terceros sin conocer sus definiciones, filtros e imputaciones.
+**Estado:** pipeline modular con obtención automatizada de insumos, validado con datos sintéticos (41 pruebas) y ejecutado sobre microdatos reales de 2002 a septiembre de 2026 (2006 y 2007 sin datos publicados; 2002–2009 homologados desde la MESEP) con el índice oficial de precios del DANE. Los resultados son descriptivos: no replican cálculos de terceros sin conocer sus definiciones, filtros e imputaciones.
 
 ## Qué hace
 
-Descarga los microdatos del módulo Ocupados de la GEIH (DANE) y el IPC, y calcula cuánto cambió, en pesos constantes, el ingreso laboral de los ocupados durante los últimos cuatro períodos presidenciales (2010–2014, 2014–2018, 2018–2022 y 2022–2026, desde agosto de 2010; se identifican solo por sus años), con el mismo criterio para todos: promedio de 12 meses del primer año contra el del último año de cada mandato, y último año contra último año del gobierno anterior. Además detalla 2023 frente a 2026 (mismos meses de cada año). Para cada grupo ocupacional entrega medias y cuantiles ponderados, la variación real con intervalo de confianza aproximado, la descomposición entre cambio interno y de composición, el ingreso por hora y pruebas de sensibilidad. Además proyecta la serie mensual (modelo combinado con backtest) y publica todo en `informe.html` y en la página `index.html`, que se actualiza con cada ejecución.
+Descarga los microdatos del módulo Ocupados de la GEIH (DANE) y el IPC, y calcula cuánto cambió, en pesos constantes, el ingreso laboral de los ocupados durante los últimos seis períodos presidenciales (2002–2006, 2006–2010, 2010–2014, 2014–2018, 2018–2022 y 2022–2026, desde agosto de 2002; se identifican solo por sus años), con el mismo criterio para todos: promedio de 12 meses del primer año contra el del último año de cada mandato, y último año contra último año del gobierno anterior. Además detalla 2023 frente a 2026 (mismos meses de cada año). Para cada grupo ocupacional entrega medias y cuantiles ponderados, la variación real con intervalo de confianza aproximado, la descomposición entre cambio interno y de composición, el ingreso por hora y pruebas de sensibilidad. Además proyecta la serie mensual (modelo combinado con backtest) y publica todo en `informe.html` y en la página `index.html`, que se actualiza con cada ejecución.
 
-**Alcance temporal.** El análisis arranca en enero de 2010: antes no hay microdatos mensuales nacionales comparables de ingreso laboral (la GEIH de 2008–2009 cubre casi solo cabeceras y 2009 está incompleto; de 2002 a 2005 solo existen bases anuales de la misión de empalme de pobreza, con otras variables).
+**Alcance temporal, fuentes y homologación.** La serie cubre de 2002 a 2026 con tres fuentes:
+
+| Años | Fuente | Tratamiento |
+|---|---|---|
+| 2002–2005 y 2008–2009 | MESEP (Misión para el Empalme de las Series de Empleo, Pobreza y Desigualdad, DANE, catálogo 341): ECH hasta 2005, GEIH desde 2008 | Homologada a la GEIH 2010 (abajo) |
+| 2006–2007 | No publicados | Sin dato; las ventanas que cruzan 2006 no se comparan |
+| 2010–2020 | GEIH empalmada por el DANE (marco 2018) | Se usa tal cual |
+| 2021–2026 | GEIH marco 2018 | Se usa tal cual |
+
+Homologación de la MESEP (`auditoria_geih/mesep.py`, calibración en `data/homologacion_mesep.json`):
+
+1. Se conservan los ocupados y la posición ocupacional (`P6430`, o `P27` en la ECH).
+2. El ingreso laboral es la suma de ingreso monetario de asalariados, de independientes y en especie, usando el valor imputado cuando existe y el observado en su defecto.
+3. Por posición ocupacional se calcula un factor multiplicativo = media ponderada de `INGLABO` de la GEIH 2010 / media ponderada del ingreso MESEP de 2010 (año en que ambas fuentes se traslapan, 12 meses agrupados). Si una posición tiene menos de 1000 observaciones en alguna fuente, su factor es 1,0.
+4. Los factores de expansión se escalan por la razón de ocupados ponderados GEIH/MESEP de 2010.
+
+Supuesto: la relación entre ambas definiciones de ingreso es estable de 2002 a 2010, por lo que los **niveles** previos a 2010 dependen de ese supuesto; los **cambios dentro de una misma fuente** no. Se observa además una ruptura entre la ECH (2005) y la GEIH (2008) (la mediana de asalariados pasa de 0,95 a 1,07 SMMLV), por lo que no se calculan comparaciones que crucen 2006. Las ventanas que cruzan los cambios de fuente de 2010 y de 2021 se marcan con † y las últimas ventanas desplazadas por falta de datos con ‡. El IPC de 2002 se interpola con la inflación anual oficial (6,99 %) y el SMMLV de 2001 a 2008 se toma del decreto anual; se supone que cada incremento rige desde enero.
 
 ## Qué produce
 
@@ -28,7 +44,7 @@ Una ejecución válida conserva las tres salidas tabulares originales y añade t
 ```sh
 pip install -r requirements.txt
 python descargar.py --data data --ipc ipc.csv           # solo los 18 meses de la comparación 2023-2026
-python descargar.py --serie --data data --ipc ipc.csv   # toda la serie desde enero de 2010 (gobiernos y pronósticos; ≈2,5 GB de descarga)
+python descargar.py --serie --data data --ipc ipc.csv   # toda la serie desde 2002 (opción --desde AAAA para acotar; gobiernos y pronósticos; ≈2,5 GB de descarga)
 ```
 
 - **GEIH 2010–2020:** serie que el DANE empalmó con la metodología del marco 2018, un zip anual por año (catálogos 755 a 765); se toma `Ocupados.CSV` de cada mes (factor `FEX_C`). **2021:** los dos zips semestrales en marco 2018; el total nacional viene partido en cabecera y resto y se concatena. **2022–2026:** zips mensuales. Entre diciembre de 2020 y enero de 2021 hay un cambio de fuente, y de marzo a julio de 2020 el DANE no recogió ingresos (esos meses quedan sin dato). Desde 2023 los catálogos mensuales son ( [2023](https://microdatos.dane.gov.co/index.php/catalog/782/get-microdata), [2026](https://microdatos.dane.gov.co/index.php/catalog/900/get-microdata)), extrae solo `Ocupados.CSV` (incluso si viene en un `CSV.zip` anidado, como abril 2023), lo convierte de cp1252 a UTF-8, verifica que PERIODO/MES del contenido coincidan con el mes pedido y lo deja en `data/AAAA/MM.csv`. Es reanudable y deja `data/procedencia.json` con huellas. Usa los enlaces directos de descarga, que responden sin el reCAPTCHA de la interfaz web; la descarga se hace con pausas entre solicitudes. Confirme que el uso automatizado sea aceptable para su caso.

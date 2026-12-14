@@ -65,7 +65,7 @@
 
   <section id="gobiernos" class="seccion" aria-labelledby="h-gobiernos">
     <div class="texto">
-      <h2 id="h-gobiernos">Cuatro gobiernos, un mismo criterio</h2>
+      <h2 id="h-gobiernos">Períodos presidenciales, un mismo criterio</h2>
       <p id="txt-gobiernos"></p>
       <p class="aviso-fuente" id="aviso-gobiernos"></p>
     </div>
@@ -90,7 +90,7 @@
       <div class="lienzo" id="lienzo-g0"></div>
       <p class="leyenda" id="leyenda-g0"></p>
       <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-g0"></div></details>
-      <p class="fuente">Fuente: DANE, GEIH (serie empalmada 2010 a 2020 y marco 2018 desde 2021). Cálculo propio.</p>
+      <p class="fuente">Fuente: DANE, GEIH: MESEP homologada (2002–2009, sin 2006 y 2007), serie empalmada (2010–2020) y marco 2018 (desde 2021). Cálculo propio; método en la sección Método.</p>
     </figure>
     <div class="control" role="group" aria-label="Medida de comparación">
       <span class="control__rotulo">Medida</span>
@@ -101,7 +101,7 @@
       <div class="lienzo" id="lienzo-gg"></div>
       <p class="leyenda" id="leyenda-gg"></p>
       <details class="tabla-vista"><summary>Ver como tabla</summary><div class="desborde" id="tabla-gg"></div></details>
-      <p class="fuente">† La comparación cruza el cambio de fuente de enero de 2021. Intervalo (solo en la media): aproximado del 95 %, trata los meses como independientes y probablemente lo subestima.</p>
+      <p class="fuente">† La comparación cruza un cambio de fuente. ‡ El último año se adelantó por falta de datos. Intervalo (solo en la media): aproximado del 95 %, trata los meses como independientes y probablemente lo subestima.</p>
     </figure>
     <figure class="cuadro" id="cg">
       <figcaption><span class="num">Cuadro 1</span> <span id="cap-cg"></span></figcaption>
@@ -247,22 +247,49 @@
         por personas-mes con los factores de expansión. La serie mensual estima cada mes por separado desde
         enero de 2010; la comparación por gobierno promedia 12 meses (agosto a julio) y el detalle por
         grupo usa los mismos meses de 2023 y de 2026.</p>
-      <h3>Por qué desde 2010</h3>
-      <p>Antes de 2010 el DANE no publica microdatos mensuales nacionales comparables de ingreso laboral: la
-        GEIH de 2008 y 2009 cubre casi solo cabeceras y el segundo año está incompleto; para 2002 a 2005 solo
-        hay bases anuales de la misión de empalme de pobreza, con otras variables. Por eso el análisis
-        comienza con el período presidencial iniciado en agosto de 2010.</p>
-      <h3>Fuentes y cortes</h3>
-      <p>De 2010 a 2020 se usa la serie que el DANE empalmó con la metodología del marco 2018
-        (<code>FEX_C</code>); de 2021 en adelante, los microdatos publicados en marco 2018
-        (<code>FEX_C18</code>). Entre diciembre de 2020 y enero de 2021 hay por tanto un cambio de fuente.
-        Entre marzo y julio de 2020 el DANE no recogió ingresos: esos meses quedan sin dato y, para ajustar
-        los modelos de pronóstico, se interpolan sin usarse nunca como valor observado en el backtest.</p>
+      <h3>Fuentes y homologación</h3>
+      <p>No existe una sola fuente comparable para todo el período. Se combinan tres, todas del DANE, y las
+        uniones se marcan en los gráficos:</p>
+      <ul class="limites">
+        <li><strong>2002 a 2009</strong>: bases de personas de la Misión para el Empalme de las Series de Empleo,
+          Pobreza y Desigualdad (MESEP, DANE-DNP), con registros mensuales. No hay datos de 2006 ni de 2007,
+          y los de 2002 a 2005 son de la Encuesta Continua de Hogares (ECH). Antes de 2002 no hay microdatos
+          comparables.</li>
+        <li><strong>2010 a 2020</strong>: GEIH empalmada por el DANE con la metodología del marco 2018 (factor
+          <code>FEX_C</code>).</li>
+        <li><strong>2021 en adelante</strong>: microdatos de la GEIH en marco 2018 (<code>FEX_C18</code>).</li>
+      </ul>
+      <h3>Cómo se homologó la MESEP</h3>
+      <p>La MESEP no trae <code>INGLABO</code>, sino el ingreso laboral que ella misma armó. Para
+        expresarlo en la escala de <code>INGLABO</code> se hizo lo siguiente.</p>
+      <ol class="limites">
+        <li>Se conservan los ocupados. La posición ocupacional (<code>P27</code> en 2002 a 2005,
+          <code>P6430</code> después) usa los mismos códigos 1 a 9.</li>
+        <li>El ingreso es la suma de primera actividad, segunda actividad y especie; en cada componente se usa
+          el valor imputado por la MESEP si existe y, si no, el observado.</li>
+        <li>El año 2010 está en ambas fuentes. Para cada posición se calcula la razón entre la media ponderada
+          de <code>INGLABO</code> y la del ingreso MESEP en 2010, y el ingreso MESEP de 2002 a 2009 se
+          multiplica por ese factor (cuadro siguiente). Las posiciones sin ingreso casi nunca reportado
+          quedan en 1.</li>
+        <li>Los factores de expansión MESEP son anuales; se multiplican por <span id="factor-pesos">—</span>,
+          la razón entre los ocupados ponderados de la GEIH y de la MESEP en 2010.</li>
+      </ol>
+      <div class="desborde" id="tabla-homologacion"></div>
+      <p>Supuestos: la diferencia de medición es multiplicativa y estable entre 2002 y 2010. Por eso los
+        <em>niveles</em> anteriores a 2010 dependen del factor; los cambios dentro de 2002 a 2005 o de 2008 a
+        2009 no (el factor es una escala común). Entre 2005 y 2008 la encuesta cambió de ECH a GEIH y el nivel
+        del ingreso salta; esa comparación no se calcula. Los meses de 2002 se deflactan con un índice
+        interpolado (el anexo del DANE empieza en 2003), usando la inflación anual de 2002 (6,99 %).</p>
+      <h3>Otros cortes</h3>
+      <p>Entre diciembre de 2020 y enero de 2021 hay un cambio de fuente. Entre marzo y julio de 2020 el DANE
+        no recogió ingresos: esos meses quedan sin dato y, para ajustar los modelos de pronóstico, se
+        interpolan sin usarse nunca como valor observado en el backtest. El pronóstico usa solo la serie
+        continua desde 2010.</p>
       <h3>Límites</h3>
       <ul class="limites">
         <li>No es un panel: se comparan poblaciones, no las mismas personas.</li>
         <li>La comparación por gobierno describe y no atribuye causas: la pandemia, la inflación, los incrementos del salario mínimo y la composición del empleo actúan sobre todos los períodos.</li>
-        <li>Las comparaciones que cruzan el cambio de fuente de 2021 (marcadas con †) son menos firmes; la cobertura de ingreso fue menor en 2021.</li>
+        <li>Las comparaciones que cruzan un cambio de fuente (†) son menos firmes: dependen de la homologación o, en 2021, de una cobertura de ingreso menor.</li>
         <li><code>INGLABO</code> es ingreso laboral, no necesariamente salario básico.</li>
         <li>Los intervalos remuestrean viviendas y subestiman la varianza del diseño muestral oficial.</li>
         <li>El pronóstico depende de un supuesto sobre el SMMLV del año siguiente y de la inflación futura.</li>

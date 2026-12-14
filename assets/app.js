@@ -50,7 +50,7 @@
     var gobs = nombresGobiernos();
     frase($('entradilla'), [
       'Cuánto cambió, en pesos de ' + baseTxt + ', lo que ganan los ocupados durante ',
-      { b: gobs.length ? 'los últimos ' + (gobs.length === 4 ? 'cuatro' : gobs.length) + ' gobiernos' : 'el período analizado' },
+      { b: gobs.length ? 'los últimos ' + (NUMERO[gobs.length] || gobs.length) + ' períodos presidenciales' : 'el período analizado' },
       ', medido con el mismo criterio para todos, y qué se espera para los próximos meses.'
     ]);
     var filas = [
@@ -73,7 +73,9 @@
   /* ---------- Gobiernos ---------- */
   var GRUPOS_GOB = ['asalariados', 'particular', 'publico', 'cuenta_propia', 'ocupados_remunerables'];
   var VARIABLES_GOB = ['media_real', 'mediana_real', 'mediana_hora_real', 'ocupados', 'smmlv_real'];
-  var CORTO = { p1: '2010–14', p2: '2014–18', p3: '2018–22', p4: '2022–26' };
+  var CORTO = { p1: '2002–06', p2: '2006–10', p3: '2010–14', p4: '2014–18', p5: '2018–22', p6: '2022–26' };
+  var NUMERO = { 1: 'un', 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco', 6: 'seis', 7: 'siete', 8: 'ocho' };
+  var CORTES = [{ fecha: '2006-01', texto: 'Ruptura ECH–GEIH' }, { fecha: '2010-01', texto: 'Cambio de fuente' }, { fecha: '2021-01', texto: 'Cambio de fuente' }];
   function gobFilas(g, v) {
     var grupo = v === 'smmlv_real' ? 'smmlv' : g;
     return (D.gobiernos || []).filter(function (r) { return r.grupo === grupo && r.variable === v; });
@@ -106,21 +108,24 @@
     return xs.reduce(function (a, r) { return a + r.cobertura; }, 0) / xs.length;
   }
 
+  function marcaDesplazada(r) { return r.desplazada ? ' ‡' : ''; }
+
   function textoGobiernos() {
     var g = estado.grupoGob, v = estado.variableGob;
-    var filas = gobFilas(g, v);
+    var filas = gobFilas(g, v).filter(function (r) { return r.dentro != null; });
     if (!filas.length) { $('txt-gobiernos').textContent = 'Sin comparación por gobierno en esta ejecución.'; $('aviso-gobiernos').hidden = true; return; }
     var sujeto = v === 'smmlv_real' ? 'El salario mínimo legal real' : (E.variablesLargo[v].charAt(0).toUpperCase() + E.variablesLargo[v].slice(1) + ' de ' + gl(g).toLowerCase());
     var partes = [sujeto + ' cambió entre el primer y el último año de cada período presidencial: '];
     filas.forEach(function (r, i) {
-      partes.push('período ' + r.gobierno + ' ', { b: f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '') }, i < filas.length - 1 ? '; ' : '.');
+      partes.push('período ' + r.gobierno + ' ', { b: f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '') + marcaDesplazada(r) }, i < filas.length - 1 ? '; ' : '.');
     });
     partes.push(' Es la misma regla para todos: promedio de 12 meses en pesos constantes de ' + baseTxt + '.');
     frase($('txt-gobiernos'), partes);
     var av = $('aviso-gobiernos');
     var c19 = cobertura(g, '2019-01', '2019-12'), c21 = cobertura(g, '2021-01', '2021-12');
-    var t = '† Entre diciembre de 2020 y enero de 2021 la fuente cambia (empalme del DANE hasta 2020, marco 2018 desde 2021), y entre marzo y julio de 2020 no se recogieron ingresos. ' +
-      'Las comparaciones que cruzan esa fecha son menos firmes.';
+    var t = '† La comparación cruza un cambio de fuente: de 2002 a 2009 la serie es la MESEP homologada, de 2010 a 2020 la GEIH empalmada y desde 2021 el marco 2018. ' +
+      '‡ El último año se adelanta un año por falta de datos. En 2006 y 2007 no hay microdatos y entre 2005 y 2008 la encuesta cambia (de la ECH a la GEIH), por lo que no se compara a través de ese corte. ' +
+      'Entre marzo y julio de 2020 no se recogieron ingresos.';
     if (c19 != null && c21 != null && v !== 'ocupados' && v !== 'smmlv_real') {
       t += ' La proporción de ocupados del grupo con ingreso reportado fue ' + f.pct(100 * c19, 0, false) + ' en 2019 y ' + f.pct(100 * c21, 0, false) + ' en 2021.';
     }
@@ -143,18 +148,21 @@
     $('cap-g0').textContent = largo.charAt(0).toUpperCase() + largo.slice(1) + (v === 'smmlv_real' ? '' : ', ' + gl(g).toLowerCase()) +
       (v === 'ocupados' ? '' : ' (pesos de ' + baseTxt + ')') + ': estimación mensual y promedio de 12 meses';
     var bandas = filas.map(function (r) { return { nombre: etiquetaGob(r), corto: CORTO[r.clave] || r.gobierno, desde: r.desde, hasta: r.hasta }; });
+    
     var ventanas = [];
     filas.forEach(function (r) {
-      ventanas.push({ desde: r.desde, hasta: sumarMeses(r.desde, 11), v: r.inicial });
-      ventanas.push({ desde: sumarMeses(r.hasta, -11), hasta: r.hasta, v: r.final, hueco: !!r.cruza });
+      if (r.inicial != null) ventanas.push({ desde: r.desde, hasta: sumarMeses(r.desde, 11), v: r.inicial });
+      ventanas.push({ desde: r.ult_desde, hasta: r.ult_hasta, v: r.final, hueco: !!r.cruza });
     });
-    var cortes = filas.some(function (r) { return r.cruza; }) ? [{ fecha: '2021-01', texto: 'Cambio de fuente' }] : [];
+    var primera = obs.filter(function (d) { return d.v != null; })[0];
+    var cortes = v === 'smmlv_real' ? [] : CORTES.filter(function (c) { return primera && primera.fecha < c.fecha; });
     G.lineaGobiernos(host, obs, bandas, ventanas, cortes, {
       titulo: largo + ' por mes y promedio de 12 meses del primer y último año de cada gobierno. Use las flechas del teclado para recorrer los meses.',
       eje: function (x) { return f.eje(x, v); }, valor: function (x) { return f.valor(x, v); }
     });
-    G.tabla($('tabla-g0'), ['Gobierno', 'Primer año', 'Último año', 'Cambio'], filas.map(function (r) {
-      return { celdas: [etiquetaGob(r), f.valor(r.inicial, v), f.valor(r.final, v), f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '')] };
+    G.tabla($('tabla-g0'), ['Período', 'Primer año', 'Último año', 'Cambio'], filas.map(function (r) {
+      return { celdas: [etiquetaGob(r) + marcaDesplazada(r), r.inicial != null ? f.valor(r.inicial, v) : '—', f.valor(r.final, v),
+        r.dentro != null ? f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '') : '—'] };
     }));
     var ley = $('leyenda-g0');
     ley.textContent = '';
@@ -172,11 +180,11 @@
     var host = $('lienzo-gg');
     var todas = gobFilas(g, v);
     var dentro = m === 'dentro';
-    var filas = todas.filter(function (r) { return dentro || r.vs_anterior != null; }).map(function (r, i, arr) {
+    var filas = todas.filter(function (r) { return dentro ? r.dentro != null : r.vs_anterior != null; }).map(function (r, i, arr) {
       var previo = todas[todas.indexOf(r) - 1];
       return dentro
-        ? { etiqueta: etiquetaGob(r), v: r.dentro, lo: r.dentro_inf, hi: r.dentro_sup, hueco: !!r.cruza, r: r, ini: r.inicial, fin: r.final, anual: r.dentro_anual }
-        : { etiqueta: r.gobierno + ' frente a ' + (previo ? previo.gobierno : ''), v: r.vs_anterior, lo: r.vs_inf, hi: r.vs_sup, hueco: !!r.vs_cruza, r: r,
+        ? { etiqueta: etiquetaGob(r) + marcaDesplazada(r), v: r.dentro, lo: r.dentro_inf, hi: r.dentro_sup, hueco: !!r.cruza, r: r, ini: r.inicial, fin: r.final, anual: r.dentro_anual }
+        : { etiqueta: r.gobierno + ' frente a ' + (previo ? previo.gobierno : '') + marcaDesplazada(r), v: r.vs_anterior, lo: r.vs_inf, hi: r.vs_sup, hueco: !!r.vs_cruza, r: r,
             ini: previo ? previo.final : null, fin: r.final, anual: r.vs_anual };
     });
     var largo = E.variablesLargo[v];
@@ -185,11 +193,11 @@
     if (!filas.length) { host.textContent = 'Sin datos para esta medida.'; return; }
     G.puntosConIntervalo(host, filas, {
       titulo: 'Cambio de ' + largo + ' ' + (dentro ? 'dentro de cada gobierno' : 'frente al gobierno anterior'),
-      leer: function (r) { return r.etiqueta + ': ' + f.pct(r.v) + (r.lo != null ? ', intervalo aproximado ' + f.pct(r.lo) + ' a ' + f.pct(r.hi) : '') + (r.hueco ? '; cruza el cambio de fuente de 2021' : ''); },
+      leer: function (r) { return r.etiqueta + ': ' + f.pct(r.v) + (r.lo != null ? ', intervalo aproximado ' + f.pct(r.lo) + ' a ' + f.pct(r.hi) : '') + (r.hueco ? '; cruza un cambio de fuente' : ''); },
       tip: function (r) {
         var l = [f.pct(r.v), r.etiqueta, f.valor(r.ini, v) + ' → ' + f.valor(r.fin, v), 'Por año: ' + f.pct(r.anual, 1, true)];
         if (r.lo != null) l.push('Intervalo 95 % aprox.: ' + f.pct(r.lo) + ' a ' + f.pct(r.hi));
-        if (r.hueco) l.push('Cruza el cambio de fuente de 2021');
+        if (r.hueco) l.push('Cruza un cambio de fuente');
         return l;
       }
     });
@@ -216,7 +224,7 @@
       var filas = gobFilas(g, v);
       return { destacada: g === estado.grupoGob, celdas: [g === 'smmlv' ? 'Salario mínimo legal' : gl(g)].concat(gobs.map(function (x) {
         var r = buscar(filas, function (y) { return y.clave === x.clave; });
-        return r && r.dentro != null ? f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '') : '—';
+        return r && r.dentro != null ? f.pct(r.dentro, 1, true) + (r.cruza ? ' †' : '') + marcaDesplazada(r) : '—';
       })) };
     }));
   }
@@ -250,7 +258,7 @@
       ant.forEach(function (r, i) {
         p1.push('período ' + r.gobierno + ' ', { b: f.pct(r.vs_anterior, 1, true) + (r.vs_cruza ? ' †' : '') }, i < ant.length - 1 ? '; ' : '.');
       });
-      p1.push(' El período incluye la pandemia de 2020, sin ingresos recogidos entre marzo y julio, y un cambio de fuente en enero de 2021 (†).');
+      p1.push(' † indica que la comparación cruza un cambio de fuente (2010 o 2021); ‡, que el último año se adelantó por falta de datos. De marzo a julio de 2020 no se recogieron ingresos.');
       add(p1);
     }
     var todos = (D.intervalos || []).filter(function (r) { return r.universo === 'todos'; })
@@ -568,7 +576,23 @@
   }
 
   /* ---------- Método ---------- */
+  var POSICIONES = { 1: 'Empleado de empresa particular', 2: 'Empleado del gobierno', 3: 'Empleado doméstico', 4: 'Cuenta propia',
+    5: 'Patrón o empleador', 6: 'Familiar sin remuneración', 7: 'Sin remuneración en otras empresas', 8: 'Jornalero o peón', 9: 'Otro' };
+  function homologacion() {
+    var h = D.homologacion, host = $('tabla-homologacion');
+    if (!host) return;
+    if (!h) { host.textContent = 'Sin datos de homologación en esta ejecución.'; return; }
+    var filas = Object.keys(h.factores).map(function (k) {
+      var d = h.detalle ? h.detalle[k] : null;
+      return { celdas: [POSICIONES[k] || ('Posición ' + k), d && d.calibrado ? f.dec(h.factores[k], 3) : '1,000 (sin calibrar)',
+        d && d.calibrado ? f.pesos(d.media_geih) : '—', d && d.calibrado ? f.pesos(d.media_mesep) : '—'] };
+    });
+    G.tabla(host, ['Posición ocupacional', 'Factor de ingreso', 'Media GEIH 2010', 'Media MESEP 2010'], filas);
+    $('factor-pesos').textContent = f.dec(h.factor_pesos, 2);
+  }
+
   function metodo() {
+    homologacion();
     var dl = $('huellas');
     dl.textContent = '';
     Object.keys(D.huellas || {}).forEach(function (k) {

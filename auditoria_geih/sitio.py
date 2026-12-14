@@ -127,9 +127,22 @@ def build_payload(outputs: Path, serie_config: Path | None, root: Path) -> dict:
              "var_dentro_anual_pct": "dentro_anual", "var_vs_anterior_pct": "vs_anterior",
              "var_vs_anterior_inf95": "vs_inf", "var_vs_anterior_sup95": "vs_sup",
              "var_vs_anterior_anual_pct": "vs_anual", "cruza_cambio_fuente": "cruza",
+             "ventana_final_desde": "ult_desde", "ventana_final_hasta": "ult_hasta",
+             "ultima_desplazada": "desplazada",
              "vs_cruza_cambio_fuente": "vs_cruza", "cobertura_inicial": "cob_inicial",
              "cobertura_final": "cob_final"},
         )
+    calibration_path = outputs / "homologacion_mesep.json"
+    if calibration_path.is_file():
+        calibration = json.loads(calibration_path.read_text(encoding="utf-8"))
+        payload["homologacion"] = {
+            "anio": calibration.get("anio_calibracion"),
+            "factores": {k: _clean(v) for k, v in calibration["factor_ingreso_por_posicion"].items()},
+            "factor_pesos": _clean(calibration["factor_pesos"]),
+            "detalle": {
+                k: {kk: _clean(vv) for kk, vv in v.items()} for k, v in calibration.get("detalle", {}).items()
+            },
+        }
     smmlv_real = _read(outputs / "smmlv_real.csv")
     if smmlv_real is not None:
         smmlv_real = smmlv_real.assign(fecha=lambda d: pd.to_datetime(d["fecha"]).dt.strftime("%Y-%m"))

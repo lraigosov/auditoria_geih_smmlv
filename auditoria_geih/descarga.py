@@ -20,6 +20,7 @@ from .config import Methodology
 from .errors import DataValidationError
 from .http import PAUSE_SECONDS, download_file, fetch_bytes
 from .ipc import write_ipc_csv
+from .mesep import MESEP_YEARS, fetch_mesep
 
 CATALOGS = {2021: 701, 2022: 771, 2023: 782, 2024: 819, 2025: 853, 2026: 900}
 # 2010-2020: series empalmada por el DANE a la metodología del marco 2018 (un zip por año).
@@ -27,7 +28,7 @@ EMPALME_CATALOGS = {
     2010: 765, 2011: 755, 2012: 760, 2013: 761, 2014: 756, 2015: 762,
     2016: 757, 2017: 763, 2018: 758, 2019: 759, 2020: 764,
 }
-FIRST_YEAR = min(EMPALME_CATALOGS)
+FIRST_YEAR = min(EMPALME_CATALOGS)  # 2010; antes solo hay la serie MESEP (2002-2009, sin 2006 y 2007)
 _UNWANTED_FORMATS = (".dta", ".spss", ".sav", ".txt")
 CATALOG_URL = "https://microdatos.dane.gov.co/index.php/catalog/{id}/get-microdata"
 MONTH_PREFIXES = {
@@ -245,8 +246,11 @@ def extract_empalme_year(zip_path: Path, year: int, data_root: Path) -> dict[str
 def available_periods(first: tuple[int, int], years=None) -> list[tuple[int, int]]:
     """Períodos publicados en el catálogo desde ``first`` (cronológicos)."""
     found = []
-    for year in sorted(years or (*EMPALME_CATALOGS, *CATALOGS)):
+    for year in sorted(years or (*MESEP_YEARS, *EMPALME_CATALOGS, *CATALOGS)):
         if year < first[0]:
+            continue
+        if year in MESEP_YEARS:
+            found.extend((year, month) for month in range(1, 13) if (year, month) >= first)
             continue
         if year in EMPALME_CATALOGS:
             found.extend((year, month) for month in range(1, 13) if (year, month) >= first)
@@ -271,6 +275,9 @@ def fetch_geih(
     data_root, cache_dir = Path(data_root), Path(cache_dir)
     records: dict[str, dict] = {}
     catalog: dict[int, dict[int, str]] = {}
+    # La MESEP se homologa con 2010: se procesa al final, cuando 2010 ya está descargado.
+    legacy = [p for p in periods if p[0] in MESEP_YEARS]
+    periods = [p for p in periods if p[0] not in MESEP_YEARS]
     for year, month in periods:
         target = data_root / str(year) / f"{month:02d}.csv"
         key = f"{year}/{month:02d}"
@@ -328,6 +335,11 @@ def fetch_geih(
         records[key] = record
         if not keep_zips:
             zip_path.unlink()
+    pending = sorted({y for y, m in legacy if not (data_root / str(y) / f"{m:02d}.csv").is_file()})
+    for key in (f"{y}/{m:02d}" for y, m in legacy):
+        records.setdefault(key, {"estado": "ya_presente"})
+    if pending:
+        records.update(fetch_mesep(data_root, cache_dir, pending, keep_zips=keep_zips))
     return records
 
 

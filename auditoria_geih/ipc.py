@@ -156,6 +156,25 @@ def collect_index(latest: tuple[int, int]) -> tuple[dict[tuple[int, int], float]
     raise DataValidationError("No se encontró un anexo de índices IPC publicado")
 
 
+VARIATION_URL = "https://www.dane.gov.co/files/operaciones/IPC/{mon}{year}/anex-IPC-Variacion-{mon}{year}.xlsx"
+ANNUAL_INFLATION_2002 = 6.99  # % diciembre 2001 a diciembre 2002 (DANE, comunicado de prensa del IPC)
+
+
+def interpolate_2002(index: dict[tuple[int, int], float], published: tuple[int, int]) -> dict[tuple[int, int], float]:
+    """Índices de 2002, año que el anexo de empalme no trae (empieza en 2003).
+
+    Diciembre de 2002 sale del índice de enero de 2003 y su variación mensual publicada;
+    los meses de 2002 se interpolan geométricamente con la inflación anual de 2002
+    (6,99 %). Es una aproximación: afecta solo los cinco meses de 2002 usados en la
+    primera ventana de los períodos presidenciales.
+    """
+    url = VARIATION_URL.format(mon=MONTH_CODES[published[1]], year=published[0])
+    january = parse_index_annex(fetch_bytes(url))[(2003, 1)]
+    december = index[(2003, 1)] / (1 + january / 100)
+    monthly = (1 + ANNUAL_INFLATION_2002 / 100) ** (1 / 12)
+    return {(2002, m): december / monthly ** (12 - m) for m in range(1, 13)}
+
+
 def write_ipc_csv(path: Path, periods: list[tuple[int, int]]) -> dict[str, str]:
     """Genera ``ipc.csv`` con el índice oficial (serie de empalme) y devuelve la huella del anexo.
 
@@ -165,6 +184,9 @@ def write_ipc_csv(path: Path, periods: list[tuple[int, int]]) -> dict[str, str]:
 
     today = date.today()
     index, sources = collect_index((today.year, today.month))
+    if min(periods)[0] <= 2002 and (2002, 1) not in index:
+        published = max(index)
+        index.update(interpolate_2002(index, published))
     missing = sorted(set(periods) - set(index))
     if missing:
         raise DataValidationError(f"Índice IPC faltante: {missing[:5]}")
